@@ -1,0 +1,50 @@
+name: Build ZIP releases
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - 'v*'
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify application source
+        run: |
+          test -f crawler/package-lock.json
+          test -f crawler/dist/cli.js
+          test -f crawler/public/index.html
+      - name: Install and test
+        working-directory: crawler
+        run: |
+          npm ci
+          npm test
+      - name: Package standard ZIP
+        run: |
+          mkdir -p release
+          (cd crawler && zip -qr ../release/Call-a-Crawl-Standard.zip . -x 'node_modules/*' '.env' '*.sqlite*')
+          (cd release && sha256sum *.zip > SHA256SUMS.txt)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-packages
+          path: release/
+  publish:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: release-packages
+          path: release
+      - name: Publish verified packages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" release/* --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes
