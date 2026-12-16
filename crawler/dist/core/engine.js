@@ -8,7 +8,6 @@ import { extractMainContent } from './readability.js';
 import { allowAll, disallowAll, parseRobots } from './robots.js';
 import { fetchAndParseSitemap } from './sitemap.js';
 import { isAllowedScope } from './url.js';
-import { cookiesToHeader } from './profile.js';
 export function resolveErrorCode(status, outcome, error) {
     if (outcome === 'success')
         return null;
@@ -72,7 +71,9 @@ function httpVerdict(r) {
     const s = r.status ?? 0;
     if (s === 429)
         return { outcome: 'rate_limited', fallback: null };
-    if (s === 401 || s === 403 || s >= 500)
+    if (s === 401 || s === 403)
+        return { outcome: 'http_error', fallback: null };
+    if (s >= 500)
         return { outcome: 'http_error', fallback: `http_${s}` };
     if (s >= 400 || s >= 300)
         return { outcome: 'http_error', fallback: null };
@@ -108,26 +109,9 @@ export class CrawlEngine {
         this.opts = opts;
         this.makeBrowser = makeBrowser;
         this.startOrigin = new URL(opts.startUrl).origin;
-        if (opts.profileId) {
-            this.sessionProfile = this.store.getProfile(opts.profileId);
-            if (this.sessionProfile) {
-                this.store.log(this.id, 'info', `Using session profile: "${this.sessionProfile.name}" (${this.sessionProfile.domain}) with ${this.sessionProfile.cookies?.length ?? 0} cookies`);
-            }
-            else {
-                this.store.log(this.id, 'warn', `Specified session profile ID "${opts.profileId}" not found`);
-            }
-        }
     }
     getAuthHeaders(url) {
-        if (!this.sessionProfile)
-            return {};
-        const headers = { ...(this.sessionProfile.headers || {}) };
-        if (this.sessionProfile.cookies && this.sessionProfile.cookies.length > 0) {
-            const cookieHeader = cookiesToHeader(this.sessionProfile.cookies, url);
-            if (cookieHeader)
-                headers['cookie'] = cookieHeader;
-        }
-        return headers;
+        return {};
     }
     stop() {
         this.stopped = true;
@@ -349,7 +333,7 @@ export class CrawlEngine {
         let final = http;
         let method = http.status !== null ? 'http' : 'none';
         // 2-4. Browser fallback
-        if (hv.fallback) {
+        if (hv.fallback && !detectChallenge(http.html, http.status)) {
             fallbackReason = hv.fallback;
             let b = await this.browserFetch(url, 'domcontentloaded');
             if (b) {
@@ -363,7 +347,7 @@ export class CrawlEngine {
                         durationMs: b.hydrationMs ?? 0,
                     });
                 }
-                if (!b.unavailable && (b.error || (b.html !== null && isLikelyJsShell(b.html)))) {
+                if (!b.unavailable && b.status !== 401 && b.status !== 403 && b.status !== 429 && !detectChallenge(b.html, b.status) && (b.error || (b.html !== null && isLikelyJsShell(b.html)))) {
                     const c = await this.browserFetch(url, 'commit');
                     if (c) {
                         attempts.push(toAttempt('playwright:commit', this.browserVerdict(c), c));
@@ -397,66 +381,6 @@ export class CrawlEngine {
                     if (newOrigin !== this.startOrigin) {
                         this.startOrigin = newOrigin;
                         this.store.log(this.id, 'info', `Canonical redirect adopted: primary origin is now ${this.startOrigin}`);
-                    }
-                }
-            }
-        }
-        // Authenticated Session & Cookie Fallback
-        const cookieFallbackEnabled = this.opts.enableCookieFallback ?? (this.store.getSetting('cookieFallbackEnabled', 'true') === 'true');
-        const isRestricted = (final.status === 401 ||
-            final.status === 403 ||
-            detectChallenge(final.html, final.status) ||
-            detectChallenge(http.html, http.status));
-        if (isRestricted && cookieFallbackEnabled && !this.stopped) {
-            let fallbackProfile = this.sessionProfile;
-            if (!fallbackProfile && this.opts.profileId) {
-                fallbackProfile = this.store.getProfile(this.opts.profileId);
-            }
-            if (!fallbackProfile) {
-                const fallbackProfileId = this.store.getSetting('cookieFallbackProfileId', '');
-                if (fallbackProfileId) {
-                    fallbackProfile = this.store.getProfile(fallbackProfileId);
-                }
-            }
-            if (!fallbackProfile) {
-                try {
-                    fallbackProfile = this.store.findProfileForDomain(new URL(url).hostname);
-                }
-                catch { }
-            }
-            if (fallbackProfile && fallbackProfile.cookies && fallbackProfile.cookies.length > 0) {
-                this.store.log(this.id, 'info', `Access restricted (${final.status ?? 'challenge'}). Attempting authenticated cookie fallback via profile "${fallbackProfile.name}"...`);
-                // 1. Try authenticated HTTP fetch
-                const fbHeaders = { ...(fallbackProfile.headers || {}) };
-                const cookieStr = cookiesToHeader(fallbackProfile.cookies, url);
-                if (cookieStr)
-                    fbHeaders['cookie'] = cookieStr;
-                const authHttp = await httpFetch(url, this.startOrigin, this.opts.userAgent, false, this.opts.subdomainMode, false, this.abortController.signal, fbHeaders);
-                const authVerdict = httpVerdict(authHttp);
-                attempts.push(toAttempt('cookie_fallback:http', authVerdict.outcome, authHttp));
-                if (authHttp.html !== null && !authHttp.error && (authHttp.status ?? 0) < 400 && !detectChallenge(authHttp.html, authHttp.status)) {
-                    final = authHttp;
-                    method = 'http';
-                    fallbackReason = 'authenticated_cookie_fallback';
-                    this.store.log(this.id, 'info', `Authenticated cookie fallback succeeded for ${url} (HTTP ${authHttp.status})`);
-                }
-                else {
-                    // 2. Try authenticated browser fetch
-                    const authBrowser = this.makeBrowser(this.opts, fallbackProfile);
-                    if (authBrowser) {
-                        try {
-                            const b = await authBrowser.fetch(url, 'domcontentloaded');
-                            attempts.push(toAttempt('cookie_fallback:playwright', this.browserVerdict(b), b));
-                            if (b.html !== null && !b.error && (b.status ?? 0) < 400 && !detectChallenge(b.html, b.status)) {
-                                final = b;
-                                method = 'playwright';
-                                fallbackReason = 'authenticated_browser_cookie_fallback';
-                                this.store.log(this.id, 'info', `Authenticated browser cookie fallback succeeded for ${url}`);
-                            }
-                        }
-                        finally {
-                            await authBrowser.close().catch(() => undefined);
-                        }
                     }
                 }
             }
