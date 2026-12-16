@@ -6,7 +6,7 @@ import { GraphDataService } from './graph.js';
 import { LIMITS, } from './types.js';
 import { assertPublicTarget, isAllowedScope, normalizeUrl } from './url.js';
 import { dispatchWebhook } from './scheduler.js';
-export const defaultBrowserFactory = (o, profile) => new PlaywrightFetcher(o.userAgent, new URL(o.startUrl).origin, o.subdomainMode, profile?.cookies, profile?.storageState, profile?.headers);
+export const defaultBrowserFactory = (o, profile) => new PlaywrightFetcher(o.userAgent, new URL(o.startUrl).origin, o.subdomainMode, undefined, undefined, undefined);
 function clamp(v, def, min, max) {
     const n = typeof v === 'number' && Number.isFinite(v) ? Math.floor(v) : def;
     return Math.min(max, Math.max(min, n));
@@ -43,8 +43,6 @@ export class CrawlManager {
             maxRetries: clamp(input.maxRetries ?? 2, 2, 0, 5),
             allowPrivateNetwork: this.allowPrivate,
             enableExtractionQuality: Boolean(input.enableExtractionQuality),
-            profileId: input.profileId ? String(input.profileId) : undefined,
-            enableCookieFallback: input.enableCookieFallback !== undefined ? Boolean(input.enableCookieFallback) : undefined,
             minJitterMs: typeof input.minJitterMs === 'number' ? Math.max(0, input.minJitterMs) : 1,
             maxJitterMs: typeof input.maxJitterMs === 'number' ? Math.max(1, input.maxJitterMs) : 100,
             name: input.name ? String(input.name).trim() : undefined,
