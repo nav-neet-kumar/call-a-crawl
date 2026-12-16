@@ -7,10 +7,15 @@ async function read(response,limit){
 export async function onRequestPost({request,env}){
  // Preview only: explicit operator-controlled hosts; never enable arbitrary public targets without verified egress protection.
  if(env.SEO_PREVIEW_ENABLED!=='true'||!env.SEO_ALLOWED_HOSTS)return reply({error:'Live analysis is not enabled yet.'},503);
+ if(request.headers.get('Origin')!==new URL(request.url).origin)return reply({error:'Invalid origin'},403);
+ if(!env.TURNSTILE_SECRET)return reply({error:'Verification unavailable'},503);
  try{
- const raw=await read(request,4096);const input=JSON.parse(raw.text);const url=new URL(input.url);
+ const raw=await read(request,4096);const input=JSON.parse(raw.text);if(typeof input.token!=='string'||input.token.length>2048)return reply({error:'Verification required'},400);
+ const verification=await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify',{method:'POST',body:new URLSearchParams({secret:env.TURNSTILE_SECRET,response:input.token}),signal:AbortSignal.timeout(5000)});const verified=await verification.json();if(!verified.success||verified.hostname!==new URL(request.url).hostname)return reply({error:'Verification failed'},403);
+ const url=new URL(input.url);
  const hosts=env.SEO_ALLOWED_HOSTS.split(',').map(s=>s.trim().toLowerCase());
  if(url.protocol!=='https:'||url.username||url.password||url.port||!hosts.includes(url.hostname)||!/^([a-z0-9-]+\.)+[a-z]{2,}$/i.test(url.hostname))return reply({error:'Target is not approved for preview.'},400);
+ if(url.pathname!=='/'||url.search)return reply({error:'Preview supports approved homepages only.'},400);
  url.hash='';
  const signal=AbortSignal.timeout(10000);
  const get=u=>fetch(u,{redirect:'manual',signal,headers:{'User-Agent':agent,'Accept':'text/html,text/plain'}});
