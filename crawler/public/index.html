@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Call-a-Crawl — Local Web Discovery &amp; Audit Engine</title>
+<title>Call-a-Crawl — A Webline Cloud Product</title>
 <style>
   :root {
     --bg: #0F172A;
@@ -546,7 +546,7 @@ main>* { min-width:0; }
       <button class="btn-hero-action" id="hero-btn-map" data-tooltip="Rapidly discover all URLs via XML sitemaps &amp; root internal links">
         🗺️ Map Domain URLs
       </button>
-      <button class="btn-hero-action" id="hero-btn-login" data-tooltip="Open Admin Console to configure and import session cookies for automatic fallback">
+      <button class="btn-hero-action" id="hero-btn-login" data-tooltip="Open Settings to configure and import session cookies for automatic fallback">
         🔑 Import Session Cookies
       </button>
       <button class="btn-hero-action" id="hero-btn-options-toggle" data-tooltip="Toggle detailed crawl configuration (depth, concurrency, delay, subdomains)">
@@ -723,7 +723,7 @@ main>* { min-width:0; }
       </div>
     </div>
 
-    <!-- Crawl Snapshots Table View (Optional Toggle) -->
+    <!-- Crawl History Table View (Optional Toggle) -->
     <div class="scroll" id="crawl-spaces-table-wrap" style="max-height:320px;display:none;margin-top:10px">
       <table>
         <thead>
@@ -813,7 +813,7 @@ main>* { min-width:0; }
             <a class="export-item" id="exp-assets-xlsx" href="#" data-tooltip="Image inventory, dimensions, missing alt text, and linked media">
               <span class="exp-icon">📦</span>
               <div class="exp-text">
-                <b>Asset &amp; Media Inventory (.xlsx)</b>
+                <b>Website Assets (.xlsx)</b>
                 <small>Images, scripts, stylesheets, missing alt-text audit</small>
               </div>
             </a>
@@ -897,9 +897,9 @@ main>* { min-width:0; }
   <!-- Workspace Sub-Navigation Tabs -->
   <div class="sub-tabs" style="border-bottom:2px solid var(--line);margin-bottom:0">
     <button class="sub-tab-btn active" id="wstab-results" data-tooltip="Searchable URL table with HTTP status, latency, depth &amp; DOM inspector">📑 Results Explorer</button>
-    <button class="sub-tab-btn" id="wstab-graph" data-tooltip="Decoupled visual graph engine with Radial, Tree, PageRank &amp; Anomalies views">🕸️ Visual Graph Engine</button>
+    <button class="sub-tab-btn" id="wstab-graph" data-tooltip="Decoupled visual graph engine with Radial, Tree, PageRank &amp; Anomalies views">🕸️ Internal Link Graph</button>
     <button class="sub-tab-btn" id="wstab-audit" data-tooltip="Technical SEO audit findings, health score gauge &amp; cross-crawl diffs">🛡️ Technical SEO Audit</button>
-    <button class="sub-tab-btn" id="wstab-assets" data-tooltip="Images with alt text, scripts, stylesheets, fonts, PDFs &amp; form definitions">📦 Asset &amp; Media Inventory</button>
+    <button class="sub-tab-btn" id="wstab-assets" data-tooltip="Images with alt text, scripts, stylesheets, fonts, PDFs &amp; form definitions">📦 Website Assets</button>
     <button class="sub-tab-btn" id="wstab-logs" data-tooltip="Live streaming engine logs, fallback decisions &amp; retry attempts">📋 Engine Activity Logs</button>
     <button class="sub-tab-btn" id="wstab-network" data-tooltip="Real-time HTTP/HTTPS transaction log with HAR, JSON and CSV export">🌐 Network Log</button>
   </div>
@@ -968,7 +968,7 @@ main>* { min-width:0; }
     </section>
   </div>
 
-  <!-- Workspace Subpane 2: Visual Graph Engine -->
+  <!-- Workspace Subpane 2: Internal Link Graph -->
   <div id="wspane-graph" style="display:none">
     <section class="card">
       <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:12px">
@@ -2469,7 +2469,7 @@ async function inspectPage(url) {
           <span style="font-size:16px">🛡️</span>
           <div>
             <b style="color:var(--bad)">Anti-Bot Challenge / Access Block Detected:</b>
-            The target site responded with HTTP 403 (${esc(p.outcome)}). To bypass this and extract full content, enable <b>Cookie-Based Fallback</b> in the Admin Console or import authenticated session cookies.
+            The target site restricted access. Call-a-Crawl does not bypass access restrictions.
           </div>
         </div>
       `;
