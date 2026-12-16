@@ -1,0 +1,39 @@
+name: Validate application
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'crawler/**'
+      - '.github/workflows/validate.yml'
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: crawler
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci
+      - name: Check JavaScript syntax
+        run: |
+          find dist -name '*.js' -print0 | xargs -0 -n1 node --check
+          node --input-type=module <<'JS'
+          import {readFileSync,writeFileSync} from 'node:fs';
+          import {execFileSync} from 'node:child_process';
+          const html=readFileSync('public/index.html','utf8');
+          let i=0;
+          for(const match of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)){
+            if(/\bsrc=|application\/json|application\/ld\+json/.test(match[1])) continue;
+            const path='/tmp/cac-script-'+(++i)+'.mjs';
+            writeFileSync(path,match[2]);
+            execFileSync('node',['--check',path],{stdio:'inherit'});
+          }
+          JS
+      - run: npm test
