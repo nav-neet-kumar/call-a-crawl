@@ -17,6 +17,11 @@ export async function onRequestPost({request,env}){
  if(url.protocol!=='https:'||url.username||url.password||url.port||!hosts.includes(url.hostname)||!/^([a-z0-9-]+\.)+[a-z]{2,}$/i.test(url.hostname))return reply({error:'Target is not approved for preview.'},400);
  if(url.pathname!=='/'||url.search)return reply({error:'Preview supports approved homepages only.'},400);
  url.hash='';
+ // Atomically reserve one global request after validation.
+ if(!env.DB)return reply({error:'Quota unavailable'},503);
+ const day=new Date().toISOString().slice(0,10);
+ const reservation=await env.DB.prepare('INSERT INTO global_daily_quota(day,used) VALUES (?,1) ON CONFLICT(day) DO UPDATE SET used=used+1 WHERE used<5 RETURNING used').bind(day).first();
+ if(!reservation)return reply({error:'Daily global quota exhausted',remaining:0},429);
  const signal=AbortSignal.timeout(10000);
  const get=u=>fetch(u,{redirect:'manual',signal,headers:{'User-Agent':agent,'Accept':'text/html,text/plain'}});
  const robots=await get(new URL('/robots.txt',url));
@@ -54,6 +59,6 @@ export async function onRequestPost({request,env}){
  add('Indexability directive',!/noindex|\bnone\b/i.test((meta.robots||'')+' '+(meta.googlebot||'')+' '+(page.headers.get('x-robots-tag')||'')),'Check whether indexing restrictions are intentional.');
  add('Social metadata',!!meta['og:title']&&!!meta['og:description'],'Open Graph title and description.');
  const score=Math.round(100*checks.filter(c=>c.pass).length/checks.length);
- return reply({url:url.href,score,metrics:{'HTTP status':page.status,'Response headers time (ms)':elapsed,'HTML bytes':size,'Links':links,'JSON-LD blocks':structured},checks});
+ return reply({remaining:5-reservation.used,url:url.href,score,metrics:{'HTTP status':page.status,'Response headers time (ms)':elapsed,'HTML bytes':size,'Links':links,'JSON-LD blocks':structured},checks});
  }catch{return reply({error:'Unable to analyze this page within preview limits.'},422);}
 }
