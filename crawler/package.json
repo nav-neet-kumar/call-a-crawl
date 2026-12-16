@@ -1,0 +1,29 @@
+{
+  "name": "call-a-crawl",
+  "version": "0.9.1",
+  "description": "Call-a-Crawl: Local-first hybrid website crawler, semantic content extraction, technical auditing, reusable graph engine, authenticated session management, and streamlined workspace.",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "bin": {
+    "call-a-crawl": "./dist/cli.js"
+  },
+  "scripts": {
+    "start": "node dist/cli.js serve",
+    "test": "node --test test/*.test.js",
+    "crawl": "node dist/cli.js crawl",
+    "check": "node --check dist/cli.js && node --check dist/server.js"
+  },
+  "dependencies": {
+    "cheerio": "^1.0.0",
+    "fastify": "^5.0.0",
+    "playwright": "^1.49.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "tsx": "^4.19.0",
+    "typescript": "^5.7.0"
+  }
+}

@@ -1,0 +1,3 @@
+CREATE TABLE IF NOT EXISTS subscribers(email TEXT PRIMARY KEY, created_at TEXT NOT NULL);
+
+CREATE TABLE IF NOT EXISTS download_interest(email TEXT PRIMARY KEY, created_at TEXT NOT NULL);

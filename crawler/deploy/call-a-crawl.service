@@ -1,0 +1,18 @@
+[Unit]
+Description=Call-a-Crawl private workspace
+After=network-online.target
+Wants=network-online.target
+[Service]
+Type=simple
+User=callcrawl
+Group=callcrawl
+WorkingDirectory=/opt/call-a-crawl
+Environment=HOME=/var/lib/call-a-crawl
+EnvironmentFile=/etc/default/call-a-crawl
+ExecStart=/opt/call-a-crawl/bin/node_linux dist/cli.js serve
+Restart=on-failure
+RestartSec=5
+UMask=0077
+PrivateTmp=true
+[Install]
+WantedBy=multi-user.target
