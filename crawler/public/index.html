@@ -763,7 +763,28 @@ main>* { min-width:0; }
             📥 Export Report ▾
           </button>
           <div class="export-dropdown-menu" id="export-dropdown-menu">
-            <div class="export-group-title">📑 SEO &amp; Executive Reports</div>
+            <div class="export-group-title">Recommended exports</div>
+            <a class="export-item" id="exp-csv" href="#" data-tooltip="Standard comma-separated table for Google Sheets or Excel">
+              <span class="exp-icon">📄</span>
+              <div class="exp-text">
+                <b>Pages &amp; Metadata (.csv)</b>
+                <small>Standard comma-separated table for Google Sheets / Excel</small>
+              </div>
+            </a>
+            <a class="export-item" id="exp-full-xlsx" href="#" data-tooltip="Unified multi-sheet workbook containing SEO Audit, Pages, Assets, and Internal Links in separate tabs">
+              <span class="exp-icon">📑</span>
+              <div class="exp-text">
+                <b>Unified Multi-Sheet Workbook (.xlsx)</b>
+                <small>Complete audit, pages inventory, assets &amp; links in 4 sheets</small>
+              </div>
+            </a>
+            <a class="export-item" id="exp-json" href="#" data-tooltip="Full structured records array in JSON format">
+              <span class="exp-icon">📋</span>
+              <div class="exp-text">
+                <b>Complete JSON Snapshot (.json)</b>
+                <small>Full raw structured records &amp; metadata array</small>
+              </div>
+            </a>
             <a class="export-item" id="exp-pdf" href="#" target="_blank" data-tooltip="Printable, client-ready PDF report with health score ring and issue tables">
               <span class="exp-icon">📄</span>
               <div class="exp-text">
@@ -771,6 +792,8 @@ main>* { min-width:0; }
                 <small>Client-ready print audit with health score &amp; issue breakdown</small>
               </div>
             </a>
+
+            <div class="export-group-title">📑 SEO &amp; Executive Reports</div>
             <a class="export-item" id="exp-html" href="#" target="_blank" data-tooltip="Standalone HTML interactive report viewable in any browser">
               <span class="exp-icon">🌐</span>
               <div class="exp-text">
@@ -780,13 +803,6 @@ main>* { min-width:0; }
             </a>
 
             <div class="export-group-title">📊 Spreadsheets &amp; Tabular Datasets</div>
-            <a class="export-item" id="exp-full-xlsx" href="#" data-tooltip="Unified multi-sheet workbook containing SEO Audit, Pages, Assets, and Internal Links in separate tabs">
-              <span class="exp-icon">📑</span>
-              <div class="exp-text">
-                <b>Unified Multi-Sheet Workbook (.xlsx)</b>
-                <small>Complete audit, pages inventory, assets &amp; links in 4 sheets</small>
-              </div>
-            </a>
             <a class="export-item" id="exp-xlsx" href="#" data-tooltip="Multi-sheet Excel workbook with status codes, inlinks, outlinks, and titles">
               <span class="exp-icon">📗</span>
               <div class="exp-text">
@@ -806,13 +822,6 @@ main>* { min-width:0; }
               <div class="exp-text">
                 <b>Website Assets (.xlsx)</b>
                 <small>Images, scripts, stylesheets, missing alt-text audit</small>
-              </div>
-            </a>
-            <a class="export-item" id="exp-csv" href="#" data-tooltip="Standard comma-separated table for Google Sheets or Excel">
-              <span class="exp-icon">📄</span>
-              <div class="exp-text">
-                <b>Pages &amp; Metadata (.csv)</b>
-                <small>Standard comma-separated table for Google Sheets / Excel</small>
               </div>
             </a>
 
@@ -854,13 +863,6 @@ main>* { min-width:0; }
                 <small>Atomic ZIP archive containing SQLite db, assets &amp; logs</small>
               </div>
             </a>
-            <a class="export-item" id="exp-json" href="#" data-tooltip="Full structured records array in JSON format">
-              <span class="exp-icon">📋</span>
-              <div class="exp-text">
-                <b>Complete JSON Snapshot (.json)</b>
-                <small>Full raw structured records &amp; metadata array</small>
-              </div>
-            </a>
 
             <div class="export-group-title">🌐 Network &amp; DevTools Logs</div>
             <a class="export-item" id="exp-har" href="#" data-tooltip="Standard HTTP Archive (HAR 1.2) for Chrome DevTools, Postman, Charles &amp; Fiddler">
@@ -891,8 +893,7 @@ main>* { min-width:0; }
     <button class="sub-tab-btn" id="wstab-graph" data-tooltip="Decoupled visual graph engine with Radial, Tree, PageRank &amp; Anomalies views">🕸️ Internal Link Graph</button>
     <button class="sub-tab-btn" id="wstab-audit" data-tooltip="Technical SEO audit findings, health score gauge &amp; cross-crawl diffs">🛡️ Technical SEO Audit</button>
     <button class="sub-tab-btn" id="wstab-assets" data-tooltip="Images with alt text, scripts, stylesheets, fonts, PDFs &amp; form definitions">📦 Website Assets</button>
-    <button class="sub-tab-btn" id="wstab-logs" data-tooltip="Live streaming engine logs, fallback decisions &amp; retry attempts">📋 Engine Activity Logs</button>
-    <button class="sub-tab-btn" id="wstab-network" data-tooltip="Real-time HTTP/HTTPS transaction log with HAR, JSON and CSV export">🌐 Network Log</button>
+    <button class="sub-tab-btn" id="wstab-logs" data-tooltip="Live streaming engine logs, fallback decisions &amp; retry attempts">📋 Activity &amp; Network Logs</button>
   </div>
 
   <!-- Workspace Subpane 1: Results Explorer Table -->
@@ -964,12 +965,12 @@ main>* { min-width:0; }
     <section class="card">
       <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:12px">
         <div class="row" style="align-items:center;gap:12px">
-          <b style="font-size:14px">Visual Link Graph &amp; Architecture Engine</b>
+          <b style="font-size:14px">Internal Link Graph</b>
           <div class="row" style="gap:6px">
-            <button class="btn-sm active" id="btn-view-radial" data-tooltip="Radial View: Multi-tier concentric orbits distributing pages outward by depth, preventing collision on large 500+ page sites">Radial Sub-Orbits</button>
-            <button class="btn-sm" id="btn-view-tree" data-tooltip="Directory Tree: Hierarchical top-down directory structure showing site URL path taxonomy">Directory Tree</button>
-            <button class="btn-sm" id="btn-view-pagerank" data-tooltip="PageRank Core: Pinpoints the most authoritative, heavily linked hub pages at the center">PageRank Core</button>
-            <button class="btn-sm" id="btn-view-anomalies" data-tooltip="Anomalies View: Quarantines isolated orphan pages and broken-link clusters for SEO triage">Anomalies View</button>
+            <button class="btn-sm active" id="btn-view-radial" data-tooltip="Radial View: Multi-tier concentric orbits distributing pages outward by depth, preventing collision on large 500+ page sites">Internal links</button>
+            <button class="btn-sm" id="btn-view-tree" hidden style="display:none" data-tooltip="Directory Tree: Hierarchical top-down directory structure showing site URL path taxonomy">Directory Tree</button>
+            <button class="btn-sm" id="btn-view-pagerank" hidden style="display:none" data-tooltip="PageRank Core: Pinpoints the most authoritative, heavily linked hub pages at the center">PageRank Core</button>
+            <button class="btn-sm" id="btn-view-anomalies" hidden style="display:none" data-tooltip="Anomalies View: Quarantines isolated orphan pages and broken-link clusters for SEO triage">Anomalies View</button>
           </div>
         </div>
         <div class="row" style="align-items:center;gap:8px">
@@ -1192,10 +1193,7 @@ main>* { min-width:0; }
       </div>
       <pre class="log" id="log" style="max-height:500px"></pre>
     </section>
-  </div>
-
-  <!-- Workspace Subpane 6: Network Transaction Log -->
-  <div id="wspane-network" style="display:none">
+    <div id="wspane-network" style="display:block;margin-top:16px"></div>
     <section class="card">
       <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:12px">
         <div class="row" style="align-items:center;gap:12px">
@@ -1782,8 +1780,9 @@ function switchMainTab(tabName) {
 }
 
 // Workspace Subtab switching
-const wsSubtabs = ['results', 'graph', 'audit', 'assets', 'logs', 'network'];
+const wsSubtabs = ['results', 'graph', 'audit', 'assets', 'logs'];
 function switchWorkspaceSubtab(subtabName) {
+  if (subtabName === 'network') subtabName = 'logs';
   activeWsSubtab = subtabName;
   wsSubtabs.forEach((t) => {
     const btn = $('wstab-' + t);
@@ -1801,7 +1800,7 @@ function switchWorkspaceSubtab(subtabName) {
   if (subtabName === 'graph') refreshGraph();
   else if (subtabName === 'audit') refreshAudit();
   else if (subtabName === 'assets') refreshAssets();
-  else if (subtabName === 'network') refreshNetworkLogs();
+  else if (subtabName === 'logs') refreshNetworkLogs();
 }
 
 // Admin Settings Subtab switching
@@ -1841,7 +1840,6 @@ $('wstab-graph').addEventListener('click', () => switchWorkspaceSubtab('graph'))
 $('wstab-audit').addEventListener('click', () => switchWorkspaceSubtab('audit'));
 $('wstab-assets').addEventListener('click', () => switchWorkspaceSubtab('assets'));
 $('wstab-logs').addEventListener('click', () => switchWorkspaceSubtab('logs'));
-$('wstab-network').addEventListener('click', () => switchWorkspaceSubtab('network'));
 
 adminSubtabs.forEach((t) => {
   $('admintab-' + t)?.addEventListener('click', () => switchAdminSubtab(t));
@@ -4498,7 +4496,7 @@ updateProductStatus(); setInterval(updateProductStatus,15000);
           if (activeWsSubtab === 'graph') await refreshGraph();
           else if (activeWsSubtab === 'audit') await refreshAudit();
           else if (activeWsSubtab === 'assets') await refreshAssets();
-          else if (activeWsSubtab === 'network' && netLogsRecording) await refreshNetworkLogs();
+          else if (activeWsSubtab === 'logs' && netLogsRecording) await refreshNetworkLogs();
         }
       } else if (activeTab === 'admin') {
         await refreshAdmin();
