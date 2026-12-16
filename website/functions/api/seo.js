@@ -12,6 +12,8 @@ export async function onRequestPost({request,env}){
  try{
  const raw=await read(request,4096);const input=JSON.parse(raw.text);if(typeof input.token!=='string'||input.token.length>2048)return reply({error:'Verification required'},400);
  const verification=await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify',{method:'POST',body:new URLSearchParams({secret:env.TURNSTILE_SECRET,response:input.token}),signal:AbortSignal.timeout(5000)});const verified=await verification.json();if(!verified.success||verified.hostname!==new URL(request.url).hostname)return reply({error:'Verification failed'},403);
+ const mode=input.mode||'seo';
+ if(!['seo','crawl'].includes(mode))return reply({error:'Invalid mode'},400);
  const url=new URL(input.url);
  const hosts=env.SEO_ALLOWED_HOSTS.split(',').map(s=>s.trim().toLowerCase());
  if(url.protocol!=='https:'||url.username||url.password||url.port||!hosts.includes(url.hostname)||!/^([a-z0-9-]+\.)+[a-z]{2,}$/i.test(url.hostname))return reply({error:'Target is not approved for preview.'},400);
@@ -31,8 +33,7 @@ export async function onRequestPost({request,env}){
  // Conservative preview: refuse any nonempty Disallow, including other agent groups.
  if(/^\s*disallow\s*:\s*[^#\s]/im.test(rules))return reply({error:'Robots restrictions detected; preview will not fetch this page.'},403);
  }
- const mode=input.mode||'seo';
- if(!['seo','crawl'].includes(mode))return reply({error:'Invalid mode'},400);
+ 
  const queue=[url.href],seen=new Set(queue),pages=[];
  while(queue.length&&pages.length<50&&!signal.aborted){
  const target=new URL(queue.shift());
