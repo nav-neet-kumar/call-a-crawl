@@ -4,7 +4,6 @@ import os from 'node:os';
 import Fastify from 'fastify';
 import { testDbConnection, generateExternalSqlDump, syncToExternalDb, DEFAULT_DB_CONFIG, } from './core/db-connector.js';
 import { exportCrawl, importBundle, parseUrlList } from './core/exporters.js';
-import { launchInteractiveLogin, parseCookies, testSessionAuth } from './core/profile.js';
 import { generateHtmlReport, generatePdfReport } from './core/report.js';
 import { scrapeUrl, mapWebsite } from './core/scraper.js';
 import { LIMITS } from './core/types.js';
@@ -93,14 +92,7 @@ export function buildServer(manager, port = 3001, options = {}) {
         const body = (req.body ?? {});
         if (!body.url)
             return reply.code(400).send({ success: false, error: 'url is required' });
-        if (body.profileId) {
-            const p = manager.store.getProfile(body.profileId);
-            if (p) {
-                body.cookies = p.cookies;
-                body.headers = p.headers;
-                body.storageState = p.storageState;
-            }
-        }
+        for (const key of ['profileId', 'cookies', 'headers', 'storageState', 'rawCookies', 'password']) delete body[key];
         try {
             const res = await scrapeUrl(body);
             if (!res.success)
@@ -174,7 +166,6 @@ export function buildServer(manager, port = 3001, options = {}) {
                 maxJitterMs: body.maxJitterMs,
                 name: body.name,
                 enableExtractionQuality: body.enableExtractionQuality,
-                profileId: body.profileId,
                 customRules: Array.isArray(body.customRules) ? body.customRules : undefined,
                 webhookUrl: typeof body.webhookUrl === 'string' ? body.webhookUrl.trim() : undefined,
             }, seeds);
@@ -183,147 +174,6 @@ export function buildServer(manager, port = 3001, options = {}) {
         catch (e) {
             return reply.code(400).send({ error: e.message });
         }
-    });
-    // --- Stage 8: Authenticated Sessions & Human-Session Handoff ---
-    app.get('/api/profiles', async () => {
-        return { profiles: manager.store.listProfiles() };
-    });
-    app.get('/api/profiles/:id', async (req, reply) => {
-        const { id } = req.params;
-        const profile = manager.store.getProfile(id);
-        if (!profile)
-            return reply.code(404).send({ error: 'Profile not found' });
-        return { profile };
-    });
-    app.post('/api/profiles', async (req, reply) => {
-        const body = (req.body ?? {});
-        let domain = (body.domain ?? '').trim().toLowerCase().replace(/^https?:\/\//i, '').split('/')[0];
-        let cookies = [];
-        if (body.rawCookies && typeof body.rawCookies === 'string') {
-            try {
-                cookies = parseCookies(body.rawCookies, domain, body.password);
-            }
-            catch (err) {
-                return reply.code(400).send({ ok: false, error: err.message });
-            }
-        }
-        else if (Array.isArray(body.cookies)) {
-            cookies = body.cookies;
-        }
-        if (cookies.length === 0 && body.rawCookies) {
-            return reply.code(400).send({ ok: false, error: 'No valid cookies found in provided input.' });
-        }
-        if (!domain && cookies.length > 0 && cookies[0]?.domain) {
-            domain = cookies[0].domain.replace(/^\./, '');
-        }
-        if (!domain)
-            domain = 'custom-session';
-        const id = randomUUID();
-        const now = new Date().toISOString();
-        const profile = {
-            id,
-            name: (body.name ?? '').trim() || `Session - ${domain}`,
-            domain,
-            cookies,
-            headers: body.headers && typeof body.headers === 'object' ? body.headers : {},
-            storageState: body.storageState,
-            userAgent: body.userAgent,
-            createdAt: now,
-            updatedAt: now,
-        };
-        manager.store.saveProfile(profile);
-        return reply.code(201).send({ ok: true, profile });
-    });
-    app.delete('/api/profiles/:id', async (req, reply) => {
-        const { id } = req.params;
-        const p = manager.store.getProfile(id);
-        if (!p)
-            return reply.code(404).send({ error: 'Profile not found' });
-        manager.store.deleteProfile(id);
-        return { ok: true, deleted: id };
-    });
-    app.post('/api/profiles/interactive-login', async (req, reply) => {
-        const body = (req.body ?? {});
-        let rawUrl = (body.url ?? '').trim();
-        if (!rawUrl)
-            return reply.code(400).send({ error: 'url is required' });
-        if (!/^https?:\/\//i.test(rawUrl)) {
-            rawUrl = 'https://' + rawUrl;
-        }
-        let targetDomain = '';
-        try {
-            targetDomain = new URL(rawUrl).hostname;
-        }
-        catch {
-            return reply.code(400).send({ error: 'Invalid URL provided' });
-        }
-        try {
-            console.log(`[interactive-login] Launching visible browser for ${rawUrl}...`);
-            const result = await launchInteractiveLogin(rawUrl, body.timeoutMs ?? 180_000);
-            const id = randomUUID();
-            const now = new Date().toISOString();
-            const profile = {
-                id,
-                name: (body.name ?? '').trim() || `Interactive Login - ${targetDomain}`,
-                domain: targetDomain,
-                cookies: result.cookies,
-                headers: {},
-                storageState: result.storageState,
-                createdAt: now,
-                updatedAt: now,
-            };
-            manager.store.saveProfile(profile);
-            return reply.code(201).send({
-                ok: true,
-                profile,
-                cookieCount: result.cookies.length,
-                hasStorageState: Boolean(result.storageState),
-            });
-        }
-        catch (e) {
-            return reply.code(500).send({ error: e.message });
-        }
-    });
-    app.post('/api/profiles/test', async (req, reply) => {
-        const body = (req.body ?? {});
-        if (!body.testUrl) {
-            return reply.code(400).send({ ok: false, error: 'testUrl is required' });
-        }
-        let profile = null;
-        if (body.profileId) {
-            profile = manager.store.getProfile(body.profileId);
-        }
-        if (!profile) {
-            let targetDomain = body.domain || '';
-            try {
-                if (!targetDomain)
-                    targetDomain = new URL(body.testUrl).hostname;
-            }
-            catch {
-                targetDomain = 'target.domain';
-            }
-            let cookies = [];
-            if (body.rawCookies) {
-                try {
-                    cookies = parseCookies(body.rawCookies, targetDomain, body.password);
-                }
-                catch (err) {
-                    return reply.code(400).send({ ok: false, error: `Cookie parsing error: ${err.message}` });
-                }
-            }
-            profile = {
-                id: 'transient-test',
-                name: 'Transient Test Session',
-                domain: targetDomain,
-                cookies,
-                headers: body.headers || {},
-                userAgent: body.userAgent,
-                createdAt: new Date().toISOString(),
-                updatedAt: new Date().toISOString(),
-            };
-        }
-        const result = await testSessionAuth(profile, body.testUrl);
-        return result;
     });
     app.get('/api/crawls/:id/redirects', async (req, reply) => {
         const { id } = req.params;
@@ -701,8 +551,6 @@ export function buildServer(manager, port = 3001, options = {}) {
             allowedHostsMode,
             customAllowedHosts,
             memoryBudgetMb: LIMITS.memoryBudgetMb,
-            cookieFallbackEnabled: manager.store.getSetting('cookieFallbackEnabled', 'true') === 'true',
-            cookieFallbackProfileId: manager.store.getSetting('cookieFallbackProfileId', ''),
             listenHost: options.listenHost || '127.0.0.1',
             listenPort: port,
         };
@@ -729,12 +577,6 @@ export function buildServer(manager, port = 3001, options = {}) {
             LIMITS.memoryBudgetMb = body.memoryBudgetMb;
             manager.store.setSetting('memoryBudgetMb', String(body.memoryBudgetMb));
         }
-        if (typeof body.cookieFallbackEnabled === 'boolean') {
-            manager.store.setSetting('cookieFallbackEnabled', String(body.cookieFallbackEnabled));
-        }
-        if (typeof body.cookieFallbackProfileId === 'string') {
-            manager.store.setSetting('cookieFallbackProfileId', body.cookieFallbackProfileId);
-        }
         return {
             ok: true,
             config: {
@@ -742,8 +584,6 @@ export function buildServer(manager, port = 3001, options = {}) {
                 allowedHostsMode,
                 customAllowedHosts,
                 memoryBudgetMb: LIMITS.memoryBudgetMb,
-                cookieFallbackEnabled: manager.store.getSetting('cookieFallbackEnabled', 'true') === 'true',
-                cookieFallbackProfileId: manager.store.getSetting('cookieFallbackProfileId', ''),
                 listenHost: options.listenHost || '127.0.0.1',
                 listenPort: port,
             },
