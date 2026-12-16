@@ -31,12 +31,24 @@ export async function onRequestPost({request,env}){
  // Conservative preview: refuse any nonempty Disallow, including other agent groups.
  if(/^\s*disallow\s*:\s*[^#\s]/im.test(rules))return reply({error:'Robots restrictions detected; preview will not fetch this page.'},403);
  }
+ const mode=input.mode||'seo';
+ if(!['seo','crawl'].includes(mode))return reply({error:'Invalid mode'},400);
+ const queue=[url.href],seen=new Set(queue),pages=[];
+ while(queue.length&&pages.length<50&&!signal.aborted){
+ const target=new URL(queue.shift());
+ try{
+ const result=await inspect(target);
+ pages.push(result);
+ }catch{pages.push({url:target.href,error:'Page unavailable or restricted'});}
+ }
+ return reply({mode,remaining:5-reservation.used,pages,scanned:pages.length,partial:queue.length>0});
+ async function inspect(url){
  const start=Date.now();const page=await get(url);
  const elapsed=Date.now()-start;
- if(!page.ok)return reply({error:'Target returned HTTP '+page.status},422);
- if(!/^text\/html\b/i.test(page.headers.get('content-type')||''))return reply({error:'Target is not HTML.'},422);
+ if(!page.ok)throw Error('HTTP '+page.status);
+ if(!/^text\/html\b/i.test(page.headers.get('content-type')||''))throw Error('Not HTML');
  const {text,size}=await read(page,1048576);
- if(page.headers.get('cf-mitigated')==='challenge')return reply({error:'Target restricted access.'},403);
+ if(page.headers.get('cf-mitigated')==='challenge')throw Error('Restricted');
  const meta={};let title='',h1=0,links=0,images=0,missingAlt=0,lang='',canonical='',structured=0;
  const parser=new HTMLRewriter()
  .on('title',{text(t){title+=t.text;}})
@@ -44,7 +56,7 @@ export async function onRequestPost({request,env}){
  .on('meta',{element(e){const k=e.getAttribute('name')||e.getAttribute('property');if(k)meta[k.toLowerCase()]=e.getAttribute('content')||'';}})
  .on('link[rel="canonical"]',{element(e){canonical=e.getAttribute('href')||'';}})
  .on('h1',{element(){h1++;}})
- .on('a[href]',{element(){links++;}})
+ .on('a[href]',{element(e){links++;try{const next=new URL(e.getAttribute('href'),url);next.hash='';if(next.origin===url.origin&&!next.username&&!next.password&&!next.search&&!seen.has(next.href)&&seen.size<50){seen.add(next.href);queue.push(next.href);}}catch{}}})
  .on('img',{element(e){images++;if(!e.hasAttribute('alt'))missingAlt++;}})
  .on('script[type="application/ld+json"]',{element(){structured++;}});
  await parser.transform(new Response(text,{headers:{'Content-Type':'text/html; charset=utf-8'}})).text();
@@ -59,6 +71,7 @@ export async function onRequestPost({request,env}){
  add('Indexability directive',!/noindex|\bnone\b/i.test((meta.robots||'')+' '+(meta.googlebot||'')+' '+(page.headers.get('x-robots-tag')||'')),'Check whether indexing restrictions are intentional.');
  add('Social metadata',!!meta['og:title']&&!!meta['og:description'],'Open Graph title and description.');
  const score=Math.round(100*checks.filter(c=>c.pass).length/checks.length);
- return reply({remaining:5-reservation.used,url:url.href,score,metrics:{'HTTP status':page.status,'Response headers time (ms)':elapsed,'HTML bytes':size,'Links':links,'JSON-LD blocks':structured},checks});
+ return {url:url.href,score,metrics:{'HTTP status':page.status,'Response headers time (ms)':elapsed,'HTML bytes':size,'Links':links,'JSON-LD blocks':structured},checks};
+ }
  }catch{return reply({error:'Unable to analyze this page within preview limits.'},422);}
 }
