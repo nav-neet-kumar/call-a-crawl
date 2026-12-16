@@ -6,8 +6,7 @@ import { htmlToMarkdown } from './markdown.js';
 import { normalizeUrl } from './url.js';
 import { fetchRobots } from './robots.js';
 import { fetchAndParseSitemap } from './sitemap.js';
-import { cookiesToHeader } from './profile.js';
-const DEFAULT_USER_AGENT = 'Mozilla/5.0 (compatible; CallACrawl/0.3.0; +https://github.com/example/call-a-crawl)';
+const DEFAULT_USER_AGENT = 'Mozilla/5.0 (compatible; CallACrawl/0.3.0; +https://github.com/nav-neet-kumar/call-a-crawl)';
 /**
  * Scrapes a single URL and extracts clean Markdown, cleaned HTML, raw HTML,
  * internal/external links, and rich structured metadata (JSON-LD, OpenGraph, Twitter).
@@ -27,15 +26,10 @@ export async function scrapeUrl(options) {
     let finalUrl = norm;
     let statusCode = null;
     let errorMsg;
-    const authHeaders = { ...(options.headers || {}) };
-    if (options.cookies && options.cookies.length > 0) {
-        const cookieHdr = cookiesToHeader(options.cookies, norm);
-        if (cookieHdr)
-            authHeaders['cookie'] = cookieHdr;
-    }
+    const authHeaders = {};
     // 1. If forceBrowser is true, skip HTTP and use Playwright directly
     if (options.forceBrowser) {
-        const pw = new PlaywrightFetcher(origin, userAgent, subdomainMode, options.cookies, options.storageState, options.headers);
+        const pw = new PlaywrightFetcher(userAgent, origin, subdomainMode);
         try {
             const res = await pw.fetch(norm, 'domcontentloaded', {
                 waitForSelector: options.waitForSelector,
@@ -60,14 +54,10 @@ export async function scrapeUrl(options) {
         statusCode = httpRes.status;
         // Check if we need to escalate to Playwright:
         // - JS shell (e.g. React/Vue empty root)
-        // - Challenge (Cloudflare/CAPTCHA)
         // - Error or thin content
-        const needsFallback = !html ||
-            (statusCode !== null && statusCode >= 400) ||
-            detectChallenge(html, statusCode) ||
-            isLikelyJsShell(html);
+        const needsFallback = ![401, 403, 429].includes(statusCode) && !detectChallenge(html, statusCode) && (!html || isLikelyJsShell(html));
         if (needsFallback) {
-            const pw = new PlaywrightFetcher(origin, userAgent, subdomainMode, options.cookies, options.storageState, options.headers);
+            const pw = new PlaywrightFetcher(userAgent, origin, subdomainMode);
             try {
                 const pwRes = await pw.fetch(norm, 'domcontentloaded', {
                     waitForSelector: options.waitForSelector,
@@ -88,6 +78,9 @@ export async function scrapeUrl(options) {
                 await pw.close();
             }
         }
+    }
+    if ([401, 403, 429].includes(statusCode) || detectChallenge(html, statusCode)) {
+        return { success: false, statusCode, error: 'Access restricted or security challenge detected; not bypassed' };
     }
     if (!html) {
         return {
