@@ -33,9 +33,45 @@ jobs:
         with:
           name: release-packages
           path: release/
+  standalone:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {os: ubuntu-latest, platform: Linux-x64}
+          - {os: ubuntu-24.04-arm, platform: Linux-arm64}
+          - {os: windows-latest, platform: Windows-x64}
+          - {os: macos-15-intel, platform: macOS-x64}
+          - {os: macos-14, platform: macOS-arm64}
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci
+        working-directory: crawler
+      - run: npm test
+        working-directory: crawler
+      - run: npm prune --omit=dev
+        working-directory: crawler
+      - name: Bundle runtime and application
+        shell: bash
+        run: |
+          mkdir -p crawler/bin release
+          node -e "require('fs').copyFileSync(process.execPath,'crawler/bin/'+(process.platform==='win32'?'node.exe':'node'))"
+          if [ "$RUNNER_OS" != Windows ]; then chmod +x crawler/bin/node; fi
+          printf '#!/bin/sh\ncd \"$(dirname \"$0\")\"\nexec ./bin/node dist/cli.js serve \"$@\"\n' > crawler/start.sh
+          chmod +x crawler/start.sh
+          printf '@echo off\r\ncd /d %%~dp0\r\nbin\\node.exe dist\\cli.js serve %%*\r\n' > crawler/start.cmd
+          python -c "import shutil; shutil.make_archive('release/Call-a-Crawl-${{ matrix.platform }}-Standalone','zip','crawler')"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: standalone-${{ matrix.platform }}
+          path: release/*.zip
   publish:
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: build
+    needs: [build, standalone]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -44,6 +80,13 @@ jobs:
         with:
           name: release-packages
           path: release
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: standalone-*
+          merge-multiple: true
+          path: release
+      - name: Generate combined checksums
+        run: cd release && sha256sum *.zip > SHA256SUMS.txt
       - name: Publish verified packages
         env:
           GH_TOKEN: ${{ github.token }}
