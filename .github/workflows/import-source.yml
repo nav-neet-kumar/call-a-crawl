@@ -1,6 +1,9 @@
 name: Import source archive
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/import-source.yml']
 permissions:
   contents: write
 jobs:
