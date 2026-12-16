@@ -1193,7 +1193,8 @@ main>* { min-width:0; }
       </div>
       <pre class="log" id="log" style="max-height:500px"></pre>
     </section>
-    <div id="wspane-network" style="display:block;margin-top:16px"></div>
+    </div>
+  <div id="wspane-network" style="display:none;margin-top:16px">
     <section class="card">
       <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:12px">
         <div class="row" style="align-items:center;gap:12px">
@@ -1797,6 +1798,7 @@ function switchWorkspaceSubtab(subtabName) {
       }
     }
   });
+  $('wspane-network').style.display = subtabName === 'logs' ? 'block' : 'none';
   if (subtabName === 'graph') refreshGraph();
   else if (subtabName === 'audit') refreshAudit();
   else if (subtabName === 'assets') refreshAssets();
