@@ -486,13 +486,13 @@ main>* { min-width:0; }
   <div class="brand">
     <div style="display:flex;align-items:center;gap:8px">
       <span class="brand-mark" aria-hidden="true"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 4L4 9v7l8 4 8-4V9zM12 4v16M4 9l16 7M20 9L4 16"/><circle cx="12" cy="12" r="3" fill="currentColor"/></svg></span>
-      <h1>Call-a-Crawl</h1>
+      <div><h1>Call-a-Crawl</h1><small>A Webline Cloud Product</small></div>
       <span class="tag tag-green" style="font-size:10px;padding:1px 6px">v0.9.1</span>
     </div>
     <div class="nav-caption">WORKSPACE</div><div class="tabs" role="navigation" aria-label="Main navigation">
       <button class="tab-btn active" id="tab-home" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg><span>Overview</span></button>
       <button class="tab-btn" id="tab-workspace"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg><span>Crawl workspace</span></button>
-      <button class="tab-btn" id="tab-scraper"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M8 3H5v18h14V3h-3M8 3h8v4H8zM8 12h8M8 16h6"/></svg><span>Page extractor</span></button>
+      <button class="tab-btn" id="tab-scraper"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M8 3H5v18h14V3h-3M8 3h8v4H8zM8 12h8M8 16h6"/></svg><span>Advanced Tools</span></button>
       <button class="tab-btn" id="tab-admin"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v4m0 12v4M2 12h4m12 0h4M5 5l3 3m8 8 3 3M5 19l3-3m8-8 3-3"/></svg><span>Settings</span></button>
     </div>
   </div>
@@ -546,9 +546,6 @@ main>* { min-width:0; }
       <button class="btn-hero-action" id="hero-btn-map" data-tooltip="Rapidly discover all URLs via XML sitemaps &amp; root internal links">
         🗺️ Map Domain URLs
       </button>
-      <button class="btn-hero-action" id="hero-btn-login" data-tooltip="Open Settings to configure and import session cookies for automatic fallback">
-        🔑 Import Session Cookies
-      </button>
       <button class="btn-hero-action" id="hero-btn-options-toggle" data-tooltip="Toggle detailed crawl configuration (depth, concurrency, delay, subdomains)">
         ⚙️ Crawl Options ▾
       </button>
@@ -594,12 +591,6 @@ main>* { min-width:0; }
           <option value="apex_www" selected>Apex + WWW (Auto-adopt)</option>
           <option value="exact">Exact Host Only</option>
           <option value="all">All Subdomains (*.domain)</option>
-        </select>
-      </label>
-      <label data-tooltip="Select authenticated session cookies captured from human login or imported files">
-        Session / Auth
-        <select id="crawlProfile">
-          <option value="">None (Public Anonymous)</option>
         </select>
       </label>
       <label data-tooltip="Maximum retry attempts with exponential backoff on 5xx errors or connection timeouts">
@@ -1302,11 +1293,6 @@ main>* { min-width:0; }
       </label>
       <label>Wait Selector (Optional)<input type="text" id="scrape-selector" placeholder=".article-body" style="min-width:140px"></label>
       <label>Wait Timeout (ms)<input type="number" id="scrape-wait-ms" value="0" min="0" max="10000"></label>
-      <label>Session / Auth
-        <select id="scrapeProfile">
-          <option value="">None (Public Anonymous)</option>
-        </select>
-      </label>
       <button class="primary" id="btn-run-scrape">Extract Page</button>
       <button id="btn-run-map">Map Domain URLs</button>
     </div>
@@ -1349,7 +1335,6 @@ main>* { min-width:0; }
   <div class="sub-tabs" id="admin-nav-tabs" style="border-bottom:2px solid var(--line);margin-bottom:0">
     <button class="sub-tab-btn active" id="admintab-network" data-tooltip="Permitted hosts, port binding &amp; system node name">🌐 Network &amp; Host</button>
     <button class="sub-tab-btn" id="admintab-memory" data-tooltip="Real-time RSS/heap allocation &amp; crawler memory budget">💾 RAM &amp; Memory</button>
-    <button class="sub-tab-btn" id="admintab-sessions" data-tooltip="Session cookie fallback for anti-bot &amp; 401/403 bypass">🔐 Cookie Fallback</button>
     <button class="sub-tab-btn" id="admintab-storage" data-tooltip="SQLite database VACUUM, export/import &amp; history cleanup">🗄️ SQLite Storage</button>
     <button class="sub-tab-btn" id="admintab-external-db" data-tooltip="PostgreSQL &amp; MySQL external database connectors">🔌 External DB</button>
     <button class="sub-tab-btn" id="admintab-schedules" data-tooltip="Automated cron crawl scheduler &amp; webhook dispatching">⏱️ Schedules &amp; Webhooks</button>
@@ -1439,108 +1424,6 @@ main>* { min-width:0; }
           </button>
           <span id="admin-ram-status" style="font-size:12px;color:var(--ok)"></span>
         </div>
-      </div>
-    </section>
-  </div>
-
-  <!-- Setting Panel 3: Authenticated Session & Cookie Fallback Engine -->
-  <div id="adminpane-sessions" style="display:none">
-    <section class="card" id="admin-sessions-section">
-      <div class="card-title">
-        <div style="display:flex;align-items:center;gap:8px">
-          <span>🔐 Authenticated Session &amp; Cookie Fallback Engine</span>
-          <span class="tag tag-green" id="admin-fallback-badge">Fallback Active</span>
-        </div>
-        <div class="row" style="align-items:center;gap:8px">
-          <label style="display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600;cursor:pointer" data-tooltip="When enabled, if normal HTTP/Playwright crawling hits HTTP 401, 403, Cloudflare Turnstile or CAPTCHA blocks, the engine automatically retries with matching session cookies">
-            <input type="checkbox" id="admin-cookie-fallback-toggle" checked>
-            Enable Automatic Cookie Fallback
-          </label>
-        </div>
-      </div>
-      <p style="font-size:12px;color:var(--mute);margin:0 0 14px;line-height:1.5">
-        Normal crawling attempts fast public requests first. If a website returns <b>HTTP 401 Unauthorized</b>, <b>HTTP 403 Forbidden</b>, <b>Cloudflare Turnstile</b>, or a <b>CAPTCHA challenge</b>, the engine automatically falls back to re-requesting with session cookies and authentication headers from the matching profile below.
-      </p>
-
-      <!-- Cookie Importer Card (Clean Single Method) -->
-      <div style="background:var(--bg);padding:16px;border-radius:8px;border:1px solid var(--line);margin-bottom:16px">
-        <b style="font-size:13px;display:block;margin-bottom:6px">🍪 Import Session Cookies for Automatic Crawl Fallback</b>
-        <p style="font-size:11px;color:var(--mute);margin:0 0 12px;line-height:1.4">
-          Log in or solve CAPTCHA in your normal browser (Chrome, Edge, Brave), then export or copy your cookies and save them here. When the crawler hits an anti-bot check or 401/403 block, it automatically falls back to re-requesting with these cookies.
-        </p>
-        <div style="display:grid;gap:10px">
-          <div class="row" style="gap:12px">
-            <label style="flex:1" data-tooltip="Descriptive name for this authenticated session">
-              Profile Name
-              <input type="text" id="import-profile-name" placeholder="e.g. Production Session" style="width:100%;margin-top:4px">
-            </label>
-            <label style="flex:1" data-tooltip="Target domain this cookie belongs to (e.g. example.com)">
-              Target Domain
-              <input type="text" id="import-profile-domain" placeholder="example.com" style="width:100%;margin-top:4px">
-            </label>
-          </div>
-          <div class="row" style="gap:12px;align-items:end">
-            <label style="flex:1" data-tooltip="Upload an exported cookie file (.json, .txt Netscape file, or .enc encrypted export)">
-              Upload Cookie File (.json / .txt / .enc)
-              <input type="file" id="import-cookie-file" accept=".json,.txt,.enc" style="margin-top:4px">
-            </label>
-            <label style="flex:1" data-tooltip="If your cookie file or raw text was exported with password encryption (OpenSSL, CryptoJS, Cookie-Editor password), enter the password to decrypt it">
-              🔐 Decryption Password (If Protected)
-              <input type="password" id="import-cookie-password" placeholder="Enter password if encrypted..." style="width:100%;margin-top:4px">
-            </label>
-          </div>
-          <label data-tooltip="Paste JSON cookie array, Netscape cookie text, or raw HTTP Cookie header">
-            Or Paste Raw Cookies / HTTP Header
-            <textarea id="import-cookie-text" placeholder='[{"name":"session_id","value":"xyz","domain":".example.com"}] or Cookie: cf_clearance=abc; session_id=xyz;' style="min-height:80px;font-family:monospace;font-size:12px;margin-top:4px"></textarea>
-          </label>
-          <div class="row" style="align-items:center;gap:12px;margin-top:2px">
-            <button class="primary" id="btn-save-profile" data-tooltip="Store session profile in SQLite database for automatic fallback">
-              💾 Save Session Profile
-            </button>
-            <span id="import-profile-status" style="font-size:12px"></span>
-          </div>
-
-          <!-- Pre-flight Session Auth Tester -->
-          <div style="background:var(--surface);padding:12px;border-radius:6px;border:1px solid var(--line);margin-top:10px">
-            <b style="font-size:12px;display:block;margin-bottom:4px">🧪 Pre-Crawl Session Auth Tester</b>
-            <p style="font-size:11px;color:var(--mute);margin:0 0 8px">Verify credentials on a protected URL before launching a full crawl.</p>
-            <div class="row" style="gap:8px;align-items:center">
-              <input type="text" id="test-auth-url" placeholder="https://example.com/dashboard or /admin" style="flex:1">
-              <button class="btn-sm" id="btn-run-auth-test">🧪 Test Auth on URL</button>
-            </div>
-            <div id="test-auth-result" style="display:none;margin-top:8px;padding:8px 12px;border-radius:4px;font-size:12px"></div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Active Profiles Table -->
-      <div class="card-title" style="margin-top:10px">
-        <span>🗃️ Stored Fallback Session Profiles</span>
-        <div class="row" style="align-items:center;gap:8px">
-          <label style="font-size:12px;color:var(--mute)">Active Fallback Profile:
-            <select id="admin-fallback-profile-select" style="margin-left:4px">
-              <option value="">Auto-match by target domain (Recommended)</option>
-            </select>
-          </label>
-          <button class="btn-sm" id="btn-refresh-profiles" data-tooltip="Reload stored session profiles">🔄 Refresh</button>
-        </div>
-      </div>
-      <div class="scroll" style="max-height:240px">
-        <table>
-          <thead>
-            <tr>
-              <th>Profile Name</th>
-              <th>Domain</th>
-              <th>Cookies</th>
-              <th>Storage State</th>
-              <th>Last Updated</th>
-              <th>Actions</th>
-            </tr>
-          </thead>
-          <tbody id="profiles-tbody">
-            <tr><td colspan="6" style="text-align:center;color:var(--mute);padding:14px">No session profiles saved yet. Launch browser handoff or import cookies above.</td></tr>
-          </tbody>
-        </table>
       </div>
     </section>
   </div>
@@ -1868,7 +1751,7 @@ const sayScrape = (m) => { $('scrape-msg').textContent = m || ''; };
 const mainTabs = ['home', 'workspace', 'scraper', 'admin'];
 function switchMainTab(tabName) {
   activeTab = tabName;
-  $('product-view-title').textContent = ({home:"Overview",workspace:"Crawl workspace",scraper:"Page extractor",admin:"Settings"})[tabName];
+  $('product-view-title').textContent = ({home:"Overview",workspace:"Crawl workspace",scraper:"Advanced Tools",admin:"Settings"})[tabName];
   mainTabs.forEach((t) => {
     const btn = $('tab-' + t);
     const view = $('view-' + t);
@@ -1892,9 +1775,7 @@ function switchMainTab(tabName) {
     refresh();
     switchWorkspaceSubtab(activeWsSubtab);
   } else if (tabName === 'scraper') {
-    refreshProfiles();
   } else if (tabName === 'admin') {
-    refreshProfiles();
     refreshAdmin();
     switchAdminSubtab(activeAdminSubtab);
   }
@@ -1924,7 +1805,7 @@ function switchWorkspaceSubtab(subtabName) {
 }
 
 // Admin Settings Subtab switching
-const adminSubtabs = ['network', 'memory', 'sessions', 'storage', 'external-db', 'schedules'];
+const adminSubtabs = ['network', 'memory', 'storage', 'external-db', 'schedules'];
 let activeAdminSubtab = 'network';
 function switchAdminSubtab(subtabName) {
   activeAdminSubtab = subtabName;
@@ -1989,15 +1870,6 @@ $('hero-btn-map').addEventListener('click', () => {
   if (u) $('scrape-url').value = u;
   switchMainTab('scraper');
   if (u) $('btn-run-map').click();
-});
-$('hero-btn-login').addEventListener('click', () => {
-  const u = $('url').value.trim();
-  if (u) {
-    try { $('import-profile-domain').value = new URL(u).hostname; }
-    catch { $('import-profile-domain').value = u; }
-  }
-  switchMainTab('admin');
-  switchAdminSubtab('sessions');
 });
 $('hero-btn-options-toggle').addEventListener('click', () => {
   const card = $('crawl-options-card');
@@ -2660,7 +2532,6 @@ $('start').addEventListener('click', async () => {
         subdomainMode: $('subdomainMode').value,
         maxRetries: +$('maxRetries').value,
         enableExtractionQuality: Boolean($('enableExtractionQuality')?.checked),
-        profileId: $('crawlProfile')?.value || undefined,
         seedUrls: $('seeds').value,
         webhookUrl: $('crawlWebhookUrl')?.value.trim() || undefined,
         customRules: getCustomRules(),
@@ -2766,13 +2637,6 @@ async function refreshAdmin() {
       if ($('admin-custom-hosts') && document.activeElement !== $('admin-custom-hosts')) {
         $('admin-custom-hosts').value = cfg.customAllowedHosts || '';
       }
-      if ($('admin-cookie-fallback-toggle')) {
-        $('admin-cookie-fallback-toggle').checked = Boolean(cfg.cookieFallbackEnabled);
-        if ($('admin-fallback-badge')) {
-          $('admin-fallback-badge').textContent = cfg.cookieFallbackEnabled ? 'Fallback Active' : 'Fallback Disabled';
-          $('admin-fallback-badge').className = 'tag ' + (cfg.cookieFallbackEnabled ? 'tag-green' : 'tag-bad');
-        }
-      }
 
       // Sync RAM dropdown
       if ($('admin-ram-preset') && document.activeElement !== $('admin-ram-preset') && document.activeElement !== $('admin-ram-custom-input')) {
@@ -2869,35 +2733,6 @@ $('btn-save-node-name')?.addEventListener('click', async () => {
   } catch (err) { alert('Failed to update node name: ' + err.message); }
 });
 
-$('admin-cookie-fallback-toggle')?.addEventListener('change', async (e) => {
-  const enabled = e.target.checked;
-  if ($('admin-fallback-badge')) {
-    $('admin-fallback-badge').textContent = enabled ? 'Fallback Active' : 'Fallback Disabled';
-    $('admin-fallback-badge').className = 'tag ' + (enabled ? 'tag-green' : 'tag-bad');
-  }
-  try {
-    await api('/admin/config', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ cookieFallbackEnabled: enabled }),
-    });
-  } catch (err) {
-    console.error('Failed to update cookie fallback toggle:', err);
-  }
-});
-
-$('admin-fallback-profile-select')?.addEventListener('change', async (e) => {
-  const profileId = e.target.value;
-  try {
-    await api('/admin/config', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ cookieFallbackProfileId: profileId }),
-    });
-  } catch (err) {
-    console.error('Failed to update fallback profile id:', err);
-  }
-});
 
 $('btn-vacuum')?.addEventListener('click', async () => {
   try {
@@ -2978,7 +2813,6 @@ $('btn-run-scrape')?.addEventListener('click', async () => {
       forceBrowser: $('scrape-force-browser').checked,
       waitForSelector: $('scrape-selector').value.trim() || undefined,
       waitForMs: +$('scrape-wait-ms').value || undefined,
-      profileId: $('scrapeProfile')?.value || undefined,
     };
     const res = await api('/scrape', {
       method: 'POST',
@@ -3847,120 +3681,6 @@ $('btn-run-graph-compare')?.addEventListener('click', async () => {
   } catch (err) { alert('Crawl comparison failed: ' + err.message); }
 });
 
-// Stage 8: Authenticated Sessions & Profiles Handlers
-let savedProfiles = [];
-async function refreshProfiles() {
-  try {
-    const res = await api('/profiles');
-    savedProfiles = res.profiles || [];
-    const crawlSel = $('crawlProfile');
-    const scrapeSel = $('scrapeProfile');
-    const prevC = crawlSel ? crawlSel.value : '';
-    const prevS = scrapeSel ? scrapeSel.value : '';
-    const optsHtml = '<option value="">None (Public Anonymous)</option>' +
-      savedProfiles.map(p => `<option value="${esc(p.id)}">${esc(p.name)} (${esc(p.domain)} · ${p.cookies?.length || 0} cookies)</option>`).join('');
-    if (crawlSel) { crawlSel.innerHTML = optsHtml; crawlSel.value = prevC; }
-    if (scrapeSel) { scrapeSel.innerHTML = optsHtml; scrapeSel.value = prevS; }
-
-    const fbSel = $('admin-fallback-profile-select');
-    if (fbSel) {
-      const prevFb = currentAdminConfig?.cookieFallbackProfileId || fbSel.value || '';
-      fbSel.innerHTML = '<option value="">Auto-match by target domain (Recommended)</option>' +
-        savedProfiles.map(p => `<option value="${esc(p.id)}">${esc(p.name)} (${esc(p.domain)} · ${p.cookies?.length || 0} cookies)</option>`).join('');
-      if (prevFb) fbSel.value = prevFb;
-    }
-
-    const tbody = $('profiles-tbody');
-    if (!tbody) return;
-    if (savedProfiles.length === 0) {
-      tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--mute);padding:18px">No session profiles saved yet. Launch an interactive browser login or import cookies above.</td></tr>';
-      return;
-    }
-    tbody.innerHTML = savedProfiles.map(p => `
-      <tr>
-        <td><b>${esc(p.name)}</b></td>
-        <td><code>${esc(p.domain)}</code></td>
-        <td><span class="tag tag-green">${p.cookies?.length || 0} cookies</span></td>
-        <td>${p.storageState ? '<span class="tag tag-green">YES</span>' : '<span class="tag">NO</span>'}</td>
-        <td style="font-size:12px;color:var(--mute)">${p.updatedAt ? new Date(p.updatedAt).toLocaleString() : '—'}</td>
-        <td>
-          <div class="row" style="gap:6px">
-            <button class="btn-sm" onclick="testProfile('${esc(p.id)}')">🔍 Test</button>
-            <button class="btn-sm" onclick="exportProfileCookies('${esc(p.id)}')">📥 Export</button>
-            <button class="btn-sm" style="color:var(--bad)" onclick="deleteProfile('${esc(p.id)}')">🗑️ Delete</button>
-          </div>
-        </td>
-      </tr>
-    `);
-  } catch (err) { console.error('Failed to load profiles:', err); }
-}
-
-window.testProfile = async function(id) {
-  const p = savedProfiles.find(x => x.id === id);
-  const testUrl = prompt('Enter URL to test session profile "' + (p?.name || id) + '":', p ? 'https://' + p.domain : 'https://example.com');
-  if (!testUrl) return;
-  try {
-    const res = await api('/profiles/' + id + '/test', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ testUrl }) });
-    if (res.ok) alert('Session Active!\nStatus: ' + res.statusCode + '\nTitle: "' + (res.title || '') + '"');
-    else alert('Session test returned error or challenge:\n' + (res.error || 'Status: ' + res.statusCode));
-  } catch (e) { alert('Test error: ' + e.message); }
-};
-window.exportProfileCookies = function(id) {
-  const p = savedProfiles.find(x => x.id === id);
-  if (!p) return;
-  const dataStr = 'data:text/json;charset=utf-8,' + encodeURIComponent(JSON.stringify(p.cookies, null, 2));
-  const a = document.createElement('a');
-  a.setAttribute('href', dataStr);
-  a.setAttribute('download', (p.name || 'cookies').replace(/[^a-zA-Z0-9_-]/g, '_') + '-cookies.json');
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-};
-window.deleteProfile = async function(id) {
-  if (!confirm('Are you sure you want to delete this session profile?')) return;
-  try { await api('/profiles/' + id, { method: 'DELETE' }); await refreshProfiles(); }
-  catch (e) { alert('Failed to delete profile: ' + e.message); }
-};
-
-$('import-cookie-file')?.addEventListener('change', async (e) => {
-  const file = e.target.files[0]; if (!file) return;
-  try {
-    const text = await file.text();
-    $('import-cookie-text').value = text;
-    if (!$('import-profile-name').value) $('import-profile-name').value = file.name.replace(/\.[^/.]+$/, '');
-  } catch (err) { alert('Failed to read file: ' + err.message); }
-});
-$('btn-save-profile')?.addEventListener('click', async () => {
-  const rawCookies = $('import-cookie-text').value.trim();
-  if (!rawCookies) {
-    $('import-profile-status').textContent = 'Please paste cookies or upload a cookie file.';
-    $('import-profile-status').style.color = 'var(--bad)';
-    return;
-  }
-  const name = $('import-profile-name').value.trim();
-  const domain = $('import-profile-domain').value.trim();
-  const password = $('import-cookie-password')?.value || undefined;
-  $('btn-save-profile').disabled = true;
-  $('import-profile-status').textContent = 'Importing, decrypting, and parsing cookies...';
-  $('import-profile-status').style.color = 'var(--accent)';
-  try {
-    const res = await api('/profiles', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ name, domain, rawCookies, password })
-    });
-    $('import-profile-status').textContent = 'Profile saved! Parsed ' + (res.profile?.cookies?.length || 0) + ' cookies.';
-    $('import-profile-status').style.color = 'var(--ok)';
-    $('import-cookie-text').value = '';
-    $('import-cookie-file').value = '';
-    if ($('import-cookie-password')) $('import-cookie-password').value = '';
-    await refreshProfiles();
-  } catch (e) {
-    $('import-profile-status').textContent = 'Import failed: ' + e.message;
-    $('import-profile-status').style.color = 'var(--bad)';
-  } finally { $('btn-save-profile').disabled = false; }
-});
-$('btn-refresh-profiles')?.addEventListener('click', () => refreshProfiles());
 
 // External Database Connectors
 async function loadDbConfig() {
@@ -4292,52 +4012,6 @@ $('btn-net-clear')?.addEventListener('click', async () => {
   } catch (err) { alert('Failed to clear logs: ' + err.message); }
 });
 
-// --- Stage 9: Pre-Crawl Session Auth Tester ---
-$('btn-run-auth-test')?.addEventListener('click', async () => {
-  const testUrl = $('test-auth-url')?.value.trim();
-  const rawCookies = $('import-cookie-text')?.value.trim();
-  const password = $('import-cookie-password')?.value.trim();
-  const domain = $('import-profile-domain')?.value.trim();
-  const resBox = $('test-auth-result');
-  if (!testUrl) {
-    alert('Please enter a target URL to test authentication.');
-    return;
-  }
-  if (resBox) {
-    resBox.style.display = 'block';
-    resBox.style.background = 'var(--surface)';
-    resBox.style.color = 'var(--fg)';
-    resBox.innerHTML = '⏳ Testing authentication on target URL...';
-  }
-  try {
-    const res = await api('/profiles/test', {
-      method: 'POST',
-      body: JSON.stringify({ testUrl, rawCookies, password, domain })
-    });
-    if (resBox) {
-      resBox.style.display = 'block';
-      if (res.ok) {
-        resBox.style.background = 'rgba(16, 185, 129, 0.15)';
-        resBox.style.border = '1px solid var(--ok)';
-        resBox.style.color = 'var(--ok)';
-        resBox.innerHTML = `<b>✅ Success:</b> ${esc(res.message)} <span style="color:var(--mute)">(${res.cookiesMatched} cookies sent · ${res.latencyMs}ms)</span>`;
-      } else {
-        resBox.style.background = 'rgba(239, 68, 68, 0.15)';
-        resBox.style.border = '1px solid var(--bad)';
-        resBox.style.color = 'var(--bad)';
-        resBox.innerHTML = `<b>❌ Auth Issue:</b> ${esc(res.message || res.error)} <span style="color:var(--mute)">(${res.latencyMs}ms)</span>`;
-      }
-    }
-  } catch (err) {
-    if (resBox) {
-      resBox.style.display = 'block';
-      resBox.style.background = 'rgba(239, 68, 68, 0.15)';
-      resBox.style.border = '1px solid var(--bad)';
-      resBox.style.color = 'var(--bad)';
-      resBox.innerHTML = `<b>❌ Connection Error:</b> ${esc(err.message)}`;
-    }
-  }
-});
 
 // --- Stage 10: Database Snapshots & 1-Click Rollback ---
 let dbSnapshots = [];
@@ -4792,7 +4466,6 @@ updateProductStatus(); setInterval(updateProductStatus,15000);
   initTheme();
   await refreshList();
   await refresh(true);
-  await refreshProfiles();
   await refreshAdmin();
 
   // URL query parameter routing for new window / deep links
