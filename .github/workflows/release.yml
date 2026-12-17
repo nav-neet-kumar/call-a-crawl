@@ -2,6 +2,8 @@ name: Build ZIP releases
 on:
   workflow_dispatch:
   push:
+    branches: [main]
+    paths: [".github/workflows/release.yml"]
     tags:
       - 'v*'
 permissions:
@@ -27,7 +29,7 @@ jobs:
       - name: Package standard ZIP
         run: |
           mkdir -p release
-          (cd crawler && zip -qr ../release/Call-a-Crawl-Standard.zip . -x 'node_modules/*' '.env' '*.sqlite*')
+          (cd crawler && zip -qr ../release/Call-a-Crawl-0.9.1-Standard.zip . -x 'node_modules/*' '.env' '*.sqlite*')
           (cd release && sha256sum *.zip > SHA256SUMS.txt)
       - uses: actions/upload-artifact@v4
         with:
@@ -42,7 +44,7 @@ jobs:
           - {os: ubuntu-24.04-arm, platform: Linux-arm64}
           - {os: windows-latest, platform: Windows-x64}
           - {os: macos-15-intel, platform: macOS-x64}
-          - {os: macos-14, platform: macOS-arm64}
+          - {os: macos-15, platform: macOS-arm64}
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -61,10 +63,7 @@ jobs:
           mkdir -p crawler/bin release
           node -e "require('fs').copyFileSync(process.execPath,'crawler/bin/'+(process.platform==='win32'?'node.exe':'node'))"
           if [ "$RUNNER_OS" != Windows ]; then chmod +x crawler/bin/node; fi
-          printf '#!/bin/sh\ncd \"$(dirname \"$0\")\"\nexec ./bin/node dist/cli.js serve \"$@\"\n' > crawler/start.sh
-          chmod +x crawler/start.sh
-          printf '@echo off\r\ncd /d %%~dp0\r\nbin\\node.exe dist\\cli.js serve %%*\r\n' > crawler/start.cmd
-          python -c "import shutil; shutil.make_archive('release/Call-a-Crawl-${{ matrix.platform }}-Standalone','zip','crawler')"
+          python -c "import shutil; shutil.make_archive('release/Call-a-Crawl-0.9.1-${{ matrix.platform }}-Standalone','zip','crawler')"
       - uses: actions/upload-artifact@v4
         with:
           name: standalone-${{ matrix.platform }}

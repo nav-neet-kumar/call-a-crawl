@@ -69,18 +69,6 @@ CREATE TABLE IF NOT EXISTS logs(
   id INTEGER PRIMARY KEY AUTOINCREMENT, crawl_id TEXT NOT NULL, ts TEXT NOT NULL,
   level TEXT NOT NULL, message TEXT NOT NULL);
 CREATE INDEX IF NOT EXISTS idx_logs ON logs(crawl_id, id);
-CREATE TABLE IF NOT EXISTS session_profiles(
-  id TEXT PRIMARY KEY,
-  name TEXT NOT NULL,
-  domain TEXT NOT NULL,
-  cookies_json TEXT NOT NULL,
-  headers_json TEXT,
-  storage_json TEXT,
-  user_agent TEXT,
-  created_at TEXT NOT NULL,
-  updated_at TEXT NOT NULL
-);
-CREATE INDEX IF NOT EXISTS idx_session_profiles_domain ON session_profiles(domain);
 CREATE TABLE IF NOT EXISTS settings(
   key TEXT PRIMARY KEY,
   value TEXT NOT NULL
@@ -1137,65 +1125,6 @@ export class Store {
         }
         catch { }
         this.markInterrupted();
-    }
-    // ---- Session Profiles ----
-    saveProfile(profile) {
-        this.run(`INSERT INTO session_profiles(id, name, domain, cookies_json, headers_json, storage_json, user_agent, created_at, updated_at)
-       VALUES(?,?,?,?,?,?,?,?,?)
-       ON CONFLICT(id) DO UPDATE SET
-         name=excluded.name,
-         domain=excluded.domain,
-         cookies_json=excluded.cookies_json,
-         headers_json=excluded.headers_json,
-         storage_json=excluded.storage_json,
-         user_agent=excluded.user_agent,
-         updated_at=excluded.updated_at`, profile.id, profile.name, profile.domain, JSON.stringify(profile.cookies || []), profile.headers ? JSON.stringify(profile.headers) : null, profile.storageState ? JSON.stringify(profile.storageState) : null, profile.userAgent ?? null, profile.createdAt, profile.updatedAt);
-    }
-    getProfile(id) {
-        const row = this.one('SELECT * FROM session_profiles WHERE id=?', id);
-        if (!row)
-            return null;
-        return {
-            id: row.id,
-            name: row.name,
-            domain: row.domain,
-            cookies: JSON.parse(row.cookies_json || '[]'),
-            headers: row.headers_json ? JSON.parse(row.headers_json) : {},
-            storageState: row.storage_json ? JSON.parse(row.storage_json) : undefined,
-            userAgent: row.user_agent ?? undefined,
-            createdAt: row.created_at,
-            updatedAt: row.updated_at,
-        };
-    }
-    listProfiles() {
-        const rows = this.all('SELECT * FROM session_profiles ORDER BY updated_at DESC');
-        return rows.map((row) => ({
-            id: row.id,
-            name: row.name,
-            domain: row.domain,
-            cookies: JSON.parse(row.cookies_json || '[]'),
-            headers: row.headers_json ? JSON.parse(row.headers_json) : {},
-            storageState: row.storage_json ? JSON.parse(row.storage_json) : undefined,
-            userAgent: row.user_agent ?? undefined,
-            createdAt: row.created_at,
-            updatedAt: row.updated_at,
-        }));
-    }
-    deleteProfile(id) {
-        this.run('DELETE FROM session_profiles WHERE id=?', id);
-    }
-    findProfileForDomain(domain) {
-        const cleanDomain = domain.toLowerCase().replace(/:\d+$/, '').trim();
-        const rows = this.listProfiles();
-        const exact = rows.find((p) => p.domain.toLowerCase() === cleanDomain);
-        if (exact)
-            return exact;
-        const suffix = rows.find((p) => {
-            const pDom = p.domain.toLowerCase().replace(/^www\./, '');
-            const cDom = cleanDomain.replace(/^www\./, '');
-            return cDom === pDom || cDom.endsWith('.' + pDom) || pDom.endsWith('.' + cDom);
-        });
-        return suffix ?? null;
     }
     getSetting(key, defaultValue = '') {
         const row = this.one('SELECT value FROM settings WHERE key=?', key);

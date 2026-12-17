@@ -1,3 +1,4 @@
+import { workbook } from './xlsx.js';
 import { randomUUID } from 'node:crypto';
 import { gunzipSync, gzipSync } from 'node:zlib';
 import { GraphDataService } from './graph.js';
@@ -215,14 +216,14 @@ export function exportCrawl(store, crawlId, format) {
             };
         case 'xlsx':
             return {
-                body: pagesToExcelXml(store.allPages(crawlId)),
-                contentType: 'application/vnd.ms-excel; charset=utf-8',
+                body: workbook(pagesToExcelXml(store.allPages(crawlId))),
+                contentType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
                 extension: 'xlsx',
             };
         case 'full-xlsx':
             return {
-                body: fullCrawlToExcelXml(store, crawlId),
-                contentType: 'application/vnd.ms-excel; charset=utf-8',
+                body: workbook(fullCrawlToExcelXml(store, crawlId)),
+                contentType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
                 extension: 'xlsx',
             };
         case 'assets-csv': {
@@ -231,7 +232,7 @@ export function exportCrawl(store, crawlId, format) {
         }
         case 'assets-xlsx': {
             const q = store.queryAssets(crawlId, { limit: 1_000_000 });
-            return { body: assetsToExcelXml(q.assets), contentType: 'application/vnd.ms-excel; charset=utf-8', extension: 'xlsx' };
+            return { body: workbook(assetsToExcelXml(q.assets)), contentType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', extension: 'xlsx' };
         }
         case 'audit-csv': {
             const findings = store.getAuditFindings(crawlId);
@@ -239,7 +240,7 @@ export function exportCrawl(store, crawlId, format) {
         }
         case 'audit-xlsx': {
             const findings = store.getAuditFindings(crawlId);
-            return { body: auditToExcelXml(findings), contentType: 'application/vnd.ms-excel; charset=utf-8', extension: 'xlsx' };
+            return { body: workbook(auditToExcelXml(findings)), contentType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', extension: 'xlsx' };
         }
         case 'graphml': {
             const graphService = new GraphDataService(store);

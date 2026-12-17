@@ -1,11 +1,9 @@
 #!/usr/bin/env node
-import { randomUUID } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { extname, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { exportCrawl, importBundle, parseUrlList } from './core/exporters.js';
 import { CrawlManager } from './core/manager.js';
-import { launchInteractiveLogin } from './core/profile.js';
 import { Store } from './core/store.js';
 import { buildServer } from './server.js';
 const HELP = `call-a-crawl 0.9.1 — local-first hybrid website crawler & semantic extractor
@@ -13,7 +11,7 @@ const HELP = `call-a-crawl 0.9.1 — local-first hybrid website crawler & semant
 Usage:
   call-a-crawl serve  [--port 3001] [--db <file>]
   call-a-crawl crawl  <url> [--max-pages 500] [--max-depth 5] [--concurrency 3] [--delay 0]
-                            [--no-robots] [--user-agent <ua>] [--urls <file>] [--profile <id>] [--out <file>] [--db <file>]
+                            [--no-robots] [--user-agent <ua>] [--urls <file>] [--out <file>] [--db <file>]
   call-a-crawl list   [--db <file>]
   call-a-crawl export <crawl-id> <file.json|.csv|.jsonl|.md|.xlsx|.wcrawl|.graphml|.gexf> [--db <file>]
   call-a-crawl import <file.wcrawl> [--db <file>]
@@ -91,8 +89,6 @@ async function main() {
             subdomains: { type: 'string' },
             retries: { type: 'string' },
             urls: { type: 'string' },
-            profile: { type: 'string' },
-            name: { type: 'string' },
             out: { type: 'string' },
         },
     });
@@ -133,7 +129,6 @@ async function main() {
                 userAgent: values['user-agent'],
                 subdomainMode: values.subdomains || 'apex_www',
                 maxRetries: num(values.retries),
-                profileId: values.profile,
             }, seeds)
                 .catch((e) => die(`Cannot start crawl: ${e.message}`));
             console.log(`Crawl ${id}`);
@@ -173,31 +168,6 @@ async function main() {
             if (!file)
                 die('Usage: call-a-crawl import <file.wcrawl>');
             console.log(`Imported as crawl ${importBundle(store, readFileSync(file))}`);
-            break;
-        }
-        case 'login': {
-            let target = positionals[0];
-            if (!target)
-                die('Usage: call-a-crawl login <url> [--name <profile-name>]');
-            if (!/^https?:\/\//i.test(target))
-                target = 'https://' + target;
-            const domain = new URL(target).hostname;
-            console.log(`Opening browser window for ${target}...`);
-            console.log('Complete your verification or sign-in in the browser window, then close it or wait.');
-            const res = await launchInteractiveLogin(target, 180_000);
-            const id = randomUUID();
-            const profile = {
-                id,
-                name: values.name || `Login - ${domain}`,
-                domain,
-                cookies: res.cookies,
-                headers: {},
-                storageState: res.storageState,
-                createdAt: new Date().toISOString(),
-                updatedAt: new Date().toISOString(),
-            };
-            store.saveProfile(profile);
-            console.log(`✅ Success! Captured ${res.cookies.length} cookies for ${domain}. Profile saved with ID: ${id}`);
             break;
         }
         default:

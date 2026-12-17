@@ -1,8 +1,11 @@
-# Call-a-Crawl 0.9.1 — Standard
+# Call-a-Crawl 0.9.1 — A Webline Cloud Product
+
+## Standalone ZIP
+Extract fully. Start with start.cmd on Windows or sh start.sh on Linux and macOS. Open http://127.0.0.1:3001. For optional rendering and PDF use the bundled bin/node (bin\node.exe on Windows) instead of node in the Chromium installation command below.
 
 Supported platform: Windows, Linux and macOS (x64/ARM64 where supported by Node.js and Playwright).
 
-## Installation
+## Standard ZIP installation
 Extract the ZIP and open a terminal in the extracted directory.
 Install Node.js 22.13+ with npm from https://nodejs.org/. Verify `node --version` and `npm --version`, then run `npm ci --omit=dev`.
 

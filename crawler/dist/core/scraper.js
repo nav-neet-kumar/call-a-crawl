@@ -26,7 +26,6 @@ export async function scrapeUrl(options) {
     let finalUrl = norm;
     let statusCode = null;
     let errorMsg;
-    const authHeaders = {};
     // 1. If forceBrowser is true, skip HTTP and use Playwright directly
     if (options.forceBrowser) {
         const pw = new PlaywrightFetcher(userAgent, origin, subdomainMode);
@@ -48,14 +47,14 @@ export async function scrapeUrl(options) {
     }
     else {
         // Try HTTP fetch first
-        const httpRes = await httpFetch(norm, origin, userAgent, false, subdomainMode, true, undefined, authHeaders);
+        const httpRes = await httpFetch(norm, origin, userAgent, false, subdomainMode, true);
         html = httpRes.html;
         finalUrl = httpRes.finalUrl || norm;
         statusCode = httpRes.status;
         // Check if we need to escalate to Playwright:
         // - JS shell (e.g. React/Vue empty root)
         // - Error or thin content
-        const needsFallback = ![401, 403, 429].includes(statusCode) && !detectChallenge(html, statusCode) && (!html || isLikelyJsShell(html));
+        const needsFallback = statusCode >= 200 && statusCode < 300 && !detectChallenge(html, statusCode) && (!html || isLikelyJsShell(html));
         if (needsFallback) {
             const pw = new PlaywrightFetcher(userAgent, origin, subdomainMode);
             try {

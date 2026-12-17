@@ -1,7 +1,7 @@
 {
   "name": "call-a-crawl",
   "version": "0.9.1",
-  "description": "Call-a-Crawl: Local-first hybrid website crawler, semantic content extraction, technical auditing, reusable graph engine, authenticated session management, and streamlined workspace.",
+  "description": "Call-a-Crawl: Local-first hybrid website crawler, semantic content extraction, technical auditing, reusable graph engine, and streamlined workspace.",
   "private": true,
   "type": "module",
   "engines": {

@@ -102,16 +102,12 @@ export class CrawlEngine {
     active = 0;
     startOrigin;
     abortController = new AbortController();
-    sessionProfile = null;
     constructor(store, id, opts, makeBrowser) {
         this.store = store;
         this.id = id;
         this.opts = opts;
         this.makeBrowser = makeBrowser;
         this.startOrigin = new URL(opts.startUrl).origin;
-    }
-    getAuthHeaders(url) {
-        return {};
     }
     stop() {
         this.stopped = true;
@@ -255,8 +251,7 @@ export class CrawlEngine {
         if (!this.robotsPromise) {
             this.robotsPromise = (async () => {
                 const robotsUrl = `${this.startOrigin}/robots.txt`;
-                const authHeaders = this.getAuthHeaders(robotsUrl);
-                const r = await httpFetch(robotsUrl, this.startOrigin, this.opts.userAgent, true, 'apex_www', false, this.abortController.signal, authHeaders);
+                const r = await httpFetch(robotsUrl, this.startOrigin, this.opts.userAgent, true, 'apex_www', false, this.abortController.signal);
                 if (r.error || r.status === null) {
                     this.store.log(this.id, 'warn', `robots.txt unreachable (${r.error}); treating as allow-all`);
                     return allowAll;
@@ -279,7 +274,7 @@ export class CrawlEngine {
         if (this.stopped)
             return null;
         if (!this.browserReady) {
-            this.browser = this.makeBrowser(this.opts, this.sessionProfile);
+            this.browser = this.makeBrowser(this.opts);
             this.browserReady = true;
         }
         return this.browser ? this.browser.fetch(url, strategy) : null;
@@ -310,12 +305,11 @@ export class CrawlEngine {
         }
         const attempts = [];
         let fallbackReason = null;
-        const authHeaders = this.getAuthHeaders(url);
         // 1. Direct HTTP with smart retries & backoff
-        let http = await httpFetch(url, this.startOrigin, this.opts.userAgent, false, this.opts.subdomainMode, false, this.abortController.signal, authHeaders);
+        let http = await httpFetch(url, this.startOrigin, this.opts.userAgent, false, this.opts.subdomainMode, false, this.abortController.signal);
         let retries = 0;
         const maxRetries = this.opts.maxRetries ?? 2;
-        while (retries < maxRetries &&
+        while (retries < maxRetries && ![401,403,429].includes(http.status) && !detectChallenge(http.html, http.status) &&
             !this.stopped &&
             (http.error || (http.status !== null && [500, 502, 503, 504].includes(http.status)))) {
             retries++;
@@ -324,7 +318,7 @@ export class CrawlEngine {
             await sleep(backoffMs, undefined, { signal: this.abortController.signal }).catch(() => undefined);
             if (this.stopped)
                 return;
-            http = await httpFetch(url, this.startOrigin, this.opts.userAgent, false, this.opts.subdomainMode, false, this.abortController.signal, authHeaders);
+            http = await httpFetch(url, this.startOrigin, this.opts.userAgent, false, this.opts.subdomainMode, false, this.abortController.signal);
         }
         if (this.stopped)
             return;
@@ -333,7 +327,7 @@ export class CrawlEngine {
         let final = http;
         let method = http.status !== null ? 'http' : 'none';
         // 2-4. Browser fallback
-        if (hv.fallback && !detectChallenge(http.html, http.status)) {
+        if (hv.fallback === "js_shell" && !detectChallenge(http.html, http.status)) {
             fallbackReason = hv.fallback;
             let b = await this.browserFetch(url, 'domcontentloaded');
             if (b) {
@@ -347,7 +341,7 @@ export class CrawlEngine {
                         durationMs: b.hydrationMs ?? 0,
                     });
                 }
-                if (!b.unavailable && b.status !== 401 && b.status !== 403 && b.status !== 429 && !detectChallenge(b.html, b.status) && (b.error || (b.html !== null && isLikelyJsShell(b.html)))) {
+                if (!b.unavailable && b.status >= 200 && b.status < 300 && !detectChallenge(b.html, b.status) && (b.error || (b.html !== null && isLikelyJsShell(b.html)))) {
                     const c = await this.browserFetch(url, 'commit');
                     if (c) {
                         attempts.push(toAttempt('playwright:commit', this.browserVerdict(c), c));

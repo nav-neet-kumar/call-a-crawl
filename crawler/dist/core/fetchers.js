@@ -128,10 +128,7 @@ export class PlaywrightFetcher {
     userAgent;
     startOrigin;
     subdomainMode;
-    sessionCookies;
-    storageState;
-    extraHeaders;
-    constructor(arg1, arg2, subdomainMode = 'apex_www', sessionCookies, storageState, extraHeaders) {
+    constructor(arg1, arg2, subdomainMode = 'apex_www') {
         if (arg1.startsWith('http://') || arg1.startsWith('https://')) {
             this.startOrigin = arg1;
             this.userAgent = arg2;
@@ -141,9 +138,6 @@ export class PlaywrightFetcher {
             this.startOrigin = arg2;
         }
         this.subdomainMode = subdomainMode;
-        this.sessionCookies = sessionCookies;
-        this.storageState = storageState;
-        this.extraHeaders = extraHeaders;
     }
     launch() {
         if (!this.browserPromise) {
@@ -184,35 +178,7 @@ export class PlaywrightFetcher {
             };
         }
         const contextOptions = { userAgent: this.userAgent };
-        if (this.extraHeaders && Object.keys(this.extraHeaders).length > 0) {
-            contextOptions.extraHTTPHeaders = this.extraHeaders;
-        }
-        if (this.storageState) {
-            contextOptions.storageState = this.storageState;
-        }
         const context = await browser.newContext(contextOptions);
-        if (this.sessionCookies && this.sessionCookies.length > 0) {
-            try {
-                const pwCookies = this.sessionCookies.map((c) => {
-                    let domain = c.domain ? c.domain.trim() : '';
-                    if (domain && !domain.startsWith('.'))
-                        domain = `.${domain}`;
-                    return {
-                        name: c.name,
-                        value: c.value,
-                        domain: domain || undefined,
-                        url: domain ? undefined : url,
-                        path: c.path || '/',
-                        expires: typeof c.expires === 'number' && c.expires > 0 ? c.expires : -1,
-                        httpOnly: Boolean(c.httpOnly),
-                        secure: Boolean(c.secure),
-                        sameSite: (c.sameSite === 'Strict' || c.sameSite === 'Lax' || c.sameSite === 'None') ? c.sameSite : 'Lax',
-                    };
-                });
-                await context.addCookies(pwCookies).catch(() => undefined);
-            }
-            catch { }
-        }
         const redirectChain = [];
         try {
             const page = await context.newPage();

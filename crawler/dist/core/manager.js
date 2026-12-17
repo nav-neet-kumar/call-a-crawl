@@ -6,7 +6,7 @@ import { GraphDataService } from './graph.js';
 import { LIMITS, } from './types.js';
 import { assertPublicTarget, isAllowedScope, normalizeUrl } from './url.js';
 import { dispatchWebhook } from './scheduler.js';
-export const defaultBrowserFactory = (o, profile) => new PlaywrightFetcher(o.userAgent, new URL(o.startUrl).origin, o.subdomainMode, undefined, undefined, undefined);
+export const defaultBrowserFactory = (o) => new PlaywrightFetcher(o.userAgent, new URL(o.startUrl).origin, o.subdomainMode);
 function clamp(v, def, min, max) {
     const n = typeof v === 'number' && Number.isFinite(v) ? Math.floor(v) : def;
     return Math.min(max, Math.max(min, n));

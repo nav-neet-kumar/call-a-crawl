@@ -619,7 +619,7 @@ main>* { min-width:0; }
     </details>
 
     <details style="margin-top:10px">
-      <summary>🎯 Custom CSS Extraction Rules &amp; Webhook</summary>
+      <summary>Advanced Crawl Settings</summary><details><summary>Custom CSS Extraction Rules &amp; Webhook</summary>
       <div style="display:grid;gap:10px;margin-top:10px">
         <p style="font-size:11px;color:var(--mute);margin:0">Extract custom structured fields (e.g. Price, Author, SKU, Category) alongside SEO data into tables and exports.</p>
         <div id="custom-rules-container" style="display:grid;gap:8px"></div>
@@ -631,7 +631,7 @@ main>* { min-width:0; }
           <input type="text" id="crawlWebhookUrl" placeholder="https://example.com/api/crawl-webhook or Discord/Slack hook">
         </label>
       </div>
-    </details>
+    </details></details>
     <div id="msg"></div>
   </section>
 
@@ -1279,7 +1279,7 @@ main>* { min-width:0; }
 <main id="view-scraper" style="display:none">
   <section class="card">
     <div class="card-title">
-      <span>Call-a-Crawl Instant Extractor &amp; Domain Mapper</span>
+      <span>Page Extractor &amp; Domain Mapper</span>
       <span class="subtle">Direct API: POST /api/scrape &middot; POST /api/map</span>
     </div>
     <div class="row">
@@ -2484,7 +2484,7 @@ async function inspectPage(url) {
         </div>
       `;
     } else {
-      $('insppane-custom').innerHTML = '<div style="color:var(--mute);padding:14px">No custom extraction fields matched for this page. You can define custom rules in Crawl Configuration &gt; Custom CSS Extraction Rules.</div>';
+      $('insppane-custom').innerHTML = '<div style="color:var(--mute);padding:14px">No custom extraction fields matched for this page. You can define custom rules in Advanced Crawl Settings &gt; Custom CSS Extraction Rules.</div>';
     }
 
     switchInspTab('overview');

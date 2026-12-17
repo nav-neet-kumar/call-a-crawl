@@ -36,4 +36,7 @@ jobs:
             execFileSync('node',['--check',path],{stdio:'inherit'});
           }
           JS
+      - run: npx playwright install --with-deps chromium
       - run: npm test
+        env:
+          TEST_PDF: "1"
