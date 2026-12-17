@@ -21,7 +21,9 @@ try{
    await page.goto(base+path);
    assert.equal(await page.locator('h1').count(),1);
    assert.ok((await page.title()).includes('Call-a-Crawl by Webline Cloud'));
-   assert.ok((await page.innerText('footer')).includes('Navneet Kumar (whoisnavneet.com)'));
+   assert.doesNotMatch(await page.innerText('body'),/Navneet Kumar|whoisnavneet\.com/i);
+   assert.equal(await page.getAttribute('meta[name=author]','content'),'Navneet Kumar');
+   assert.ok(await page.evaluate(()=>document.querySelector('.brand small').getBoundingClientRect().top >= document.querySelector('.brand span').getBoundingClientRect().bottom-1));
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),path);
    await page.click('#theme');
    JSON.parse(await page.locator('script[type="application/ld+json"]').textContent());
@@ -30,6 +32,7 @@ try{
     await page.fill('#html','<title>Demo</title><h1>Hello</h1><img>');
     await page.click('[value=seo]');
     assert.match(await page.innerText('#report'),/Provide alt/);
+    assert.match(await page.innerText('#report'),/Created by Navneet Kumar/);
     await page.emulateMedia({media:'print'});
     assert.ok(await page.locator('#report').isVisible());
     await page.emulateMedia({media:'screen'});
