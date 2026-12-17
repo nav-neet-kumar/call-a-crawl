@@ -1,0 +1,54 @@
+name: Verify published downloads
+on:
+  workflow_dispatch:
+  push:
+    paths: ['.github/workflows/verify-downloads.yml']
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  download:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {os: ubuntu-latest, edition: Standard}
+          - {os: ubuntu-latest, edition: Linux-x64-Standalone}
+          - {os: ubuntu-24.04-arm, edition: Linux-arm64-Standalone}
+          - {os: windows-latest, edition: Windows-x64-Standalone}
+          - {os: macos-15-intel, edition: macOS-x64-Standalone}
+          - {os: macos-15, edition: macOS-arm64-Standalone}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify public ZIP against published digest and start extracted app
+        shell: bash
+        env:
+          EDITION: ${{ matrix.edition }}
+        run: |
+          base="https://github.com/$GITHUB_REPOSITORY/releases/download/v0.9.1"
+          file="Call-a-Crawl-0.9.1-$EDITION.zip"
+          for f in "$file" SHA256SUMS.txt; do curl --fail --retry 3 -sSL "$base/$f" -o "$f"; done
+          node -e 'const fs=require("node:fs"), file=process.argv[1], h=require("node:crypto").createHash("sha256").update(fs.readFileSync(file)).digest("hex");if(!fs.readFileSync("SHA256SUMS.txt","utf8").includes(h+"  "+file))throw Error("Hash mismatch")' "$file"
+          unzip -q "$file" -d extracted
+          cd extracted
+          test -s LICENSE.txt
+          if [ "$EDITION" = Standard ]; then
+            npm ci --omit=dev
+            node ../.github/smoke.mjs
+          else
+            test -s bin/NODE-LICENSE.txt
+            runtime=./bin/node
+            if [ "$RUNNER_OS" = Windows ]; then runtime=./bin/node.exe; fi
+            node ../.github/smoke.mjs "$runtime"
+          fi
+      - name: Check local crawl and JSON report against project homepage
+        if: matrix.edition == 'Linux-x64-Standalone'
+        working-directory: extracted
+        run: |
+          ./bin/node dist/cli.js crawl https://crawl.webline.cloud/ --max-pages 1 --max-depth 0 --concurrency 1 --out report.json
+          ./bin/node -e 'const p=require("./report.json").pages[0];console.log(p?.statusCode,p?.title);if(p?.statusCode!==200||!p.title.includes("Call-a-Crawl"))process.exit(1)'
