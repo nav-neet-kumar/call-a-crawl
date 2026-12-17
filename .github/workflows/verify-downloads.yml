@@ -17,7 +17,7 @@ jobs:
           - {os: ubuntu-24.04-arm, edition: Linux-arm64-Standalone}
           - {os: windows-latest, edition: Windows-x64-Standalone}
           - {os: macos-15-intel, edition: macOS-x64-Standalone}
-          - {os: macos-15, edition: macOS-arm64-Standalone}
+          - {os: macos-latest, edition: macOS-arm64-Standalone}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 10
     steps:
@@ -46,6 +46,7 @@ jobs:
             node ../.github/smoke.mjs
           else
             test -s bin/NODE-LICENSE.txt
+            if [ "$EDITION" = macOS-arm64-Standalone ]; then test "$(uname -m)" = arm64; fi
             runtime=./bin/node
             if [ "$RUNNER_OS" = Windows ]; then runtime=./bin/node.exe; fi
             node ../.github/smoke.mjs "$runtime"
