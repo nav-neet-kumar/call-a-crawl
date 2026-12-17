@@ -1,0 +1,42 @@
+name: Validate production Pages deployment
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/production.yml']
+permissions:
+  contents: read
+jobs:
+  public:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import {readFileSync} from 'node:fs';
+          const origin='https://crawl.webline.cloud';
+          const get=async path=>{
+           const res=await fetch(origin+path,{redirect:'manual'});
+           assert.equal(res.status,200,path);
+           return res.text();
+          };
+          const sitemap=await get('/sitemap.xml');
+          assert.equal(sitemap.trim(),readFileSync('website/public/sitemap.xml','utf8').trim());
+          assert.ok((await get('/robots.txt')).includes('Sitemap: '+origin+'/sitemap.xml'));
+          for(const [,loc] of sitemap.matchAll(/<loc>(.*?)<\/loc>/g)){
+           const url=new URL(loc);
+           assert.equal(url.origin,origin);
+           const body=await get(url.pathname);
+           assert.ok(body.includes('rel="canonical" href="'+loc+'"'),loc);
+           assert.ok(body.includes('application/ld+json'));
+           console.log(loc,'OK');
+          }
+          assert.equal((await fetch(origin+'/missing-call-a-crawl-page')).status,404);
+          const status=JSON.parse(await get('/api/status'));
+          assert.ok(status.remaining>=0&&status.remaining<=5);
+          console.log(status);
+          JS
