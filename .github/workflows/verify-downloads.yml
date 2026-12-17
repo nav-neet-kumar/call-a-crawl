@@ -34,7 +34,11 @@ jobs:
           file="Call-a-Crawl-0.9.1-$EDITION.zip"
           for f in "$file" SHA256SUMS.txt; do curl --fail --retry 3 -sSL "$base/$f" -o "$f"; done
           node -e 'const fs=require("node:fs"), file=process.argv[1], h=require("node:crypto").createHash("sha256").update(fs.readFileSync(file)).digest("hex");if(!fs.readFileSync("SHA256SUMS.txt","utf8").includes(h+"  "+file))throw Error("Hash mismatch")' "$file"
-          unzip -q "$file" -d extracted
+          if [ "$RUNNER_OS" = Windows ]; then
+            python -m zipfile -e "$file" extracted
+          else
+            unzip -q "$file" -d extracted
+          fi
           cd extracted
           test -s LICENSE.txt
           if [ "$EDITION" = Standard ]; then
