@@ -23,3 +23,7 @@ jobs:
           node --test test.mjs secure-egress/fetch.test.mjs
           node browser.mjs
         working-directory: website
+      - run: |
+          npm install --no-save --ignore-scripts miniflare@4
+          node edge.mjs
+        working-directory: website
