@@ -974,7 +974,7 @@ export class Store {
         return {
             log: {
                 version: '1.2',
-                creator: { name: 'Call-a-Crawl Network Engine', version: '0.9.0' },
+                creator: { name: 'Call-a-Crawl by Webline Cloud', version: '0.9.2', comment: 'Created by Navneet Kumar (https://whoisnavneet.com)' },
                 pages: [{
                         startedDateTime: crawl?.startedAt || new Date().toISOString(),
                         id: crawlId,

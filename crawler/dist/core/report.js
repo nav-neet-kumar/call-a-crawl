@@ -37,7 +37,7 @@ export function generateHtmlReport(store, crawlId) {
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <title>Call-a-Crawl Report — ${escapeHtml(startUrl)}</title>
+  <title>Call-a-Crawl by Webline Cloud Report — ${escapeHtml(startUrl)}</title>
   <style>
     @page { size: A4; margin: 16mm 14mm; }
     * { box-sizing: border-box; }
@@ -167,7 +167,7 @@ export function generateHtmlReport(store, crawlId) {
 
   <div class="header">
     <div>
-      <div class="brand">Call-a-Crawl — Site Audit &amp; Topology Report</div>
+      <div class="brand">Call-a-Crawl by Webline Cloud — Site Audit &amp; Topology Report</div>
       <div style="color:#64748b; font-size:12px; margin-top:3px;">
         Target: <b>${escapeHtml(startUrl)}</b> &bull; Generated: ${generatedAt}
       </div>
@@ -310,7 +310,7 @@ export function generateHtmlReport(store, crawlId) {
         : ''}
 
   <div style="margin-top:32px; border-top:1px solid #e2e8f0; padding-top:12px; font-size:11px; color:#94a3b8; text-align:center;">
-    Report produced automatically by Call-a-Crawl &bull; High-performance Local-first Web Crawler &amp; Auditor
+    Call-a-Crawl by Webline Cloud &bull; Created by <a href="https://whoisnavneet.com/">Navneet Kumar (whoisnavneet.com)</a>
   </div>
 </body>
 </html>`;

@@ -138,7 +138,7 @@ export function generateExternalSqlDump(store, crawlId, engine = 'postgres', tab
     const textType = engine === 'postgres' ? 'TEXT' : 'LONGTEXT';
     const jsonType = engine === 'postgres' ? 'JSONB' : 'JSON';
     const autoInc = engine === 'postgres' ? 'BIGSERIAL PRIMARY KEY' : 'BIGINT AUTO_INCREMENT PRIMARY KEY';
-    lines.push(`-- Call-a-Crawl External Database Synchronization Script`);
+    lines.push(`-- Call-a-Crawl by Webline Cloud · Created by Navneet Kumar (https://whoisnavneet.com) — External database synchronization`);
     lines.push(`-- Generated for: ${engine.toUpperCase()}`);
     lines.push(`-- Timestamp: ${new Date().toISOString()}`);
     lines.push(``);

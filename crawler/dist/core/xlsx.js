@@ -41,7 +41,9 @@ export function workbook(xml) {
     const links=s=>'<Relationships xmlns="'+base+'package/2006/relationships">'+s+'</Relationships>';
     const link=(id,type,target)=>'<Relationship Id="r'+id+'" Type="'+rel+'/'+type+'" Target="'+target+'"/>';
     const override=(part,type)=>'<Override PartName="/xl/'+part+'" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.'+type+'+xml"/>';
-    const files={'_rels/.rels':links(link(1,'officeDocument','xl/workbook.xml'))};
+    const files={'_rels/.rels':links(link(1,'officeDocument','xl/workbook.xml')+
+        '<Relationship Id="r2" Type="'+base+'package/2006/relationships/metadata/core-properties" Target="docProps/core.xml"/>')};
+    files['docProps/core.xml']='<cp:coreProperties xmlns:cp="'+base+'package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:title>Call-a-Crawl by Webline Cloud</dc:title><dc:creator>Navneet Kumar (https://whoisnavneet.com)</dc:creator></cp:coreProperties>';
     let sheets='',rels='',types=override('workbook.xml','sheet.main');
     $('Worksheet').each((i,sheet)=>{
         const id=i+1, file='worksheets/sheet'+id+'.xml';
@@ -60,6 +62,6 @@ export function workbook(xml) {
     });
     files['xl/workbook.xml']='<workbook xmlns="'+ns+'" xmlns:r="'+rel+'"><sheets>'+sheets+'</sheets></workbook>';
     files['xl/_rels/workbook.xml.rels']=links(rels);
-    files['[Content_Types].xml']='<Types xmlns="'+base+'package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>'+types+'</Types>';
+    files['[Content_Types].xml']='<Types xmlns="'+base+'package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/>'+types+'</Types>' ;
     return zip(files);
 }

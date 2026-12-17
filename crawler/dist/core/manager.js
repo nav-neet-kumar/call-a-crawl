@@ -38,7 +38,7 @@ export class CrawlManager {
             concurrency: clamp(input.concurrency, LIMITS.defaultConcurrency, 1, LIMITS.hardConcurrency),
             delayMs: clamp(input.delayMs, 0, 0, LIMITS.maxDelayMs),
             respectRobots: input.respectRobots ?? true,
-            userAgent: (input.userAgent ?? '').trim().slice(0, 300) || 'WebCrawler/0.1 (+local; respects robots.txt)',
+            userAgent: (input.userAgent ?? '').trim().slice(0, 300) || 'Call-a-Crawl/0.9.2 (Webline Cloud; +https://crawl.webline.cloud/)',
             subdomainMode: input.subdomainMode ?? 'apex_www',
             maxRetries: clamp(input.maxRetries ?? 2, 2, 0, 5),
             allowPrivateNetwork: this.allowPrivate,

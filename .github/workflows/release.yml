@@ -27,10 +27,11 @@ jobs:
           npm ci
           npm test
           node ../.github/smoke.mjs
+          node dist/cli.js help 2>&1 | grep -F "Created by Navneet Kumar (https://whoisnavneet.com)"
       - name: Package standard ZIP
         run: |
           mkdir -p release
-          (cd crawler && zip -qr ../release/Call-a-Crawl-0.9.1-Standard.zip . -x 'node_modules/*' '.env' '*.sqlite*')
+          (cd crawler && zip -qr ../release/Call-a-Crawl-0.9.2-Standard.zip . -x 'node_modules/*' '.env' '*.sqlite*')
           (cd release && sha256sum *.zip > SHA256SUMS.txt)
       - uses: actions/upload-artifact@v4
         with:
@@ -45,7 +46,7 @@ jobs:
           - {os: ubuntu-24.04-arm, platform: Linux-arm64}
           - {os: windows-latest, platform: Windows-x64}
           - {os: macos-15-intel, platform: macOS-x64}
-          - {os: macos-15, platform: macOS-arm64}
+          - {os: macos-latest, platform: macOS-arm64}
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -67,13 +68,13 @@ jobs:
           curl --fail --location --retry 3 "https://raw.githubusercontent.com/nodejs/node/$(node -v)/LICENSE" -o crawler/bin/NODE-LICENSE.txt
           test -s crawler/bin/NODE-LICENSE.txt
           (cd crawler && node ../.github/smoke.mjs ./bin/node$([ "$RUNNER_OS" = Windows ] && echo .exe || true))
-          python -c "import shutil; shutil.make_archive('release/Call-a-Crawl-0.9.1-${{ matrix.platform }}-Standalone','zip','crawler')"
+          python -c "import shutil; shutil.make_archive('release/Call-a-Crawl-0.9.2-${{ matrix.platform }}-Standalone','zip','crawler')"
       - uses: actions/upload-artifact@v4
         with:
           name: standalone-${{ matrix.platform }}
           path: release/*.zip
   publish:
-    if: github.ref == 'refs/tags/v0.9.1' || (github.ref == 'refs/heads/main' && github.event.head_commit.message == 'Publish Call-a-Crawl 0.9.1 with free-use terms')
+    if: github.ref == 'refs/tags/v0.9.2' || (github.ref == 'refs/heads/main' && github.event.head_commit.message == 'Publish Call-a-Crawl by Webline Cloud 0.9.2')
     needs: [build, standalone]
     runs-on: ubuntu-latest
     permissions:
@@ -101,4 +102,4 @@ jobs:
       - name: Publish verified packages
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create v0.9.1 --target "$GITHUB_SHA" release/* --repo "$GITHUB_REPOSITORY" --title "Call-a-Crawl 0.9.1" --notes-file source/crawler/RELEASE-NOTES.md
+        run: gh release create v0.9.2 --target "$GITHUB_SHA" release/* --repo "$GITHUB_REPOSITORY" --title "Call-a-Crawl by Webline Cloud 0.9.2" --notes-file source/crawler/RELEASE-NOTES.md

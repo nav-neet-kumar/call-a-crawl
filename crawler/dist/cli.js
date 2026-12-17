@@ -6,7 +6,8 @@ import { exportCrawl, importBundle, parseUrlList } from './core/exporters.js';
 import { CrawlManager } from './core/manager.js';
 import { Store } from './core/store.js';
 import { buildServer } from './server.js';
-const HELP = `call-a-crawl 0.9.1 — local-first hybrid website crawler & semantic extractor
+console.error('Call-a-Crawl by Webline Cloud v0.9.2\nCreated by Navneet Kumar (https://whoisnavneet.com)');
+const HELP = `Local website crawler and SEO auditor
 
 Usage:
   call-a-crawl serve  [--port 3001] [--db <file>]
@@ -102,7 +103,7 @@ async function main() {
             const allowAll = Boolean(values['allow-all-hosts']);
             const app = buildServer(manager, port, { allowAllHosts: allowAll, listenHost: host });
             await app.listen({ host, port });
-            console.log(`Call-a-Crawl dashboard: http://${host === '0.0.0.0' ? '127.0.0.1' : host}:${port} (Bound to ${host})`);
+            console.log(`Dashboard: http://${host === '0.0.0.0' ? '127.0.0.1' : host}:${port} (Bound to ${host})`);
             const shutdown = async () => {
                 await manager.stopAll();
                 await app.close();

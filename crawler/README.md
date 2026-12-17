@@ -1,4 +1,6 @@
-# Call-a-Crawl 0.9.1 — A Webline Cloud Product
+# Call-a-Crawl by Webline Cloud 0.9.2
+
+Created by [Navneet Kumar](https://whoisnavneet.com/)
 
 ## Standalone ZIP
 Extract fully. Start with start.cmd on Windows or sh start.sh on Linux and macOS. Open http://127.0.0.1:3001. For optional rendering and PDF use the bundled bin/node (bin\node.exe on Windows) instead of node in the Chromium installation command below.

@@ -1,3 +1,5 @@
+Call-a-Crawl by Webline Cloud · Created by Navneet Kumar (https://whoisnavneet.com)
+
 # Private server deployment
 
 This engine is single-workspace and unauthenticated. Never publish it as a public SaaS API. Host the public marketing website separately. Use SSH forwarding or an authenticated private tunnel; isolate crawler VM from sensitive LAN services. Host allowlists are not authentication or SSRF protection.
@@ -8,8 +10,8 @@ Create an Ubuntu 24.04 x64 VM, update OS, enable SSH with keys, install unzip an
 sudo apt update && sudo apt install -y unzip curl
 sudo useradd --system --create-home --home-dir /var/lib/call-a-crawl --shell /usr/sbin/nologin callcrawl
 sudo mkdir -p /opt/call-a-crawl /var/lib/call-a-crawl/data
-sudo unzip Call-a-Crawl-0.9.1-Linux-x64-Standalone.zip -d /opt/call-a-crawl
-sudo chmod +x /opt/call-a-crawl/bin/node_linux
+sudo unzip Call-a-Crawl-0.9.2-Linux-x64-Standalone.zip -d /opt/call-a-crawl
+sudo chmod +x /opt/call-a-crawl/bin/node
 sudo chown -R callcrawl:callcrawl /var/lib/call-a-crawl
 sudo cp deploy/call-a-crawl.service /etc/systemd/system/
 sudo cp deploy/call-a-crawl.env /etc/default/call-a-crawl
@@ -17,7 +19,7 @@ sudo systemctl daemon-reload
 sudo systemctl enable --now call-a-crawl
 curl -fsS http://127.0.0.1:3001/api/health
 ```
-Run copy commands from the release root containing deploy/. Optional Chromium: `sudo /opt/call-a-crawl/bin/node_linux /opt/call-a-crawl/node_modules/playwright/cli.js install-deps chromium` then `sudo -u callcrawl -H /opt/call-a-crawl/bin/node_linux /opt/call-a-crawl/node_modules/playwright/cli.js install chromium`.
+Run copy commands from the release root containing deploy/. Optional Chromium: `sudo /opt/call-a-crawl/bin/node /opt/call-a-crawl/node_modules/playwright/cli.js install-deps chromium` then `sudo -u callcrawl -H /opt/call-a-crawl/bin/node /opt/call-a-crawl/node_modules/playwright/cli.js install chromium`.
 
 ## Remote access
 Safest first test from your workstation: `ssh -N -L 3001:127.0.0.1:3001 user@VM_IP` then open http://localhost:3001. No inbound application port required.

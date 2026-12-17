@@ -27,7 +27,7 @@ test('API contracts and local request protection',async()=>{
  const dir=await mkdtemp(join(tmpdir(),'crawl-release-')); const store=new Store(join(dir,'test.db')); const manager=new CrawlManager(store); const app=buildServer(manager);
  const request=(method,url,payload,headers={})=>app.inject({method,url,payload,headers:{host:'localhost',...headers}});
  try {
- assert.equal((await request('GET','/api/health')).json().version,'0.9.1');
+ assert.equal((await request('GET','/api/health')).json().version,'0.9.2');
  assert.equal((await request('GET','/')).statusCode,200);
  assert.equal((await request('GET','/api/health',undefined,{host:'evil.example'})).statusCode,403);
  assert.equal((await request('POST','/api/schedules',{}, {origin:'https://evil.example'})).statusCode,403);

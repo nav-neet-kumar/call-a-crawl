@@ -26,7 +26,7 @@ export async function dispatchWebhook(url, payload, secret) {
         const bodyStr = JSON.stringify(payload);
         const headers = {
             'content-type': 'application/json',
-            'user-agent': 'Call-a-Crawl-Webhook/0.9.0',
+            'user-agent': 'Call-a-Crawl-Webhook/0.9.2 (Webline Cloud; +https://crawl.webline.cloud/)',
         };
         if (secret) {
             const signature = createHmac('sha256', secret).update(bodyStr).digest('hex');

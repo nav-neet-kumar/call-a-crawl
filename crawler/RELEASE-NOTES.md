@@ -1,7 +1,9 @@
-# Call-a-Crawl 0.9.1 • A Webline Cloud Product
+# Call-a-Crawl by Webline Cloud 0.9.2
 
-This release removes login and saved browser session support. Existing databases are left intact, including any historical session data. Protect backups and start with a new database if needed.
+Created by [Navneet Kumar (whoisnavneet.com)](https://whoisnavneet.com/)
 
-Advanced Crawl Settings contains custom CSS extraction. Open Advanced Tools for Page Extractor and the workspace for the internal link graph and combined logs. Excel exports now contain real XLSX files. PDF reports and browser rendering require a separate Playwright Chromium installation.
+This update adds the product and creator credit to the dashboard, terminal, reports and export metadata. Commands, CSV columns and saved crawl databases remain compatible with 0.9.1. The Linux service file now points to the bundled runtime.
 
-See docs/INSTALL.md for setup. Keep the service on loopback and inspect only sites you have permission to crawl.
+Extract into a fresh directory. See docs/INSTALL.md for startup, optional Chromium installation and PDF support. Back up existing data before upgrading. Keep the dashboard on loopback.
+
+Free for personal and commercial use. Redistribution of the author's code requires written permission. See LICENSE.txt for terms.

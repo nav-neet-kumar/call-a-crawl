@@ -133,7 +133,7 @@ export function pagesToExcelXml(pages) {
  xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet"
  xmlns:html="http://www.w3.org/TR/REC-html40">
  <DocumentProperties xmlns="urn:schemas-microsoft-com:office:office">
-  <Author>Call-a-Crawl</Author>
+  <Author>Call-a-Crawl by Webline Cloud · Created by Navneet Kumar (https://whoisnavneet.com)</Author>
   <Created>${new Date().toISOString()}</Created>
  </DocumentProperties>
  <Styles>
@@ -194,7 +194,7 @@ export function exportCrawl(store, crawlId, format) {
     switch (format) {
         case 'json':
             return {
-                body: JSON.stringify({ crawl: store.getCrawl(crawlId), pages: store.allPages(crawlId) }, null, 2),
+                body: JSON.stringify({ generator: 'Call-a-Crawl by Webline Cloud · Created by Navneet Kumar (https://whoisnavneet.com)', crawl: store.getCrawl(crawlId), pages: store.allPages(crawlId) }, null, 2),
                 contentType: 'application/json',
                 extension: 'json',
             };
@@ -523,7 +523,7 @@ export function fullCrawlToExcelXml(store, crawlId) {
  xmlns:x="urn:schemas-microsoft-com:office:excel"
  xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">
  <DocumentProperties xmlns="urn:schemas-microsoft-com:office:office">
-  <Author>Call-a-Crawl</Author>
+  <Author>Call-a-Crawl by Webline Cloud · Created by Navneet Kumar (https://whoisnavneet.com)</Author>
   <Created>${new Date().toISOString()}</Created>
  </DocumentProperties>
  <Styles>

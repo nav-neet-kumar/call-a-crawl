@@ -437,6 +437,7 @@ export class GraphDataService {
             .map((e) => `  <edge id="e${edgeId++}" source="${xmlEscape(e.source)}" target="${xmlEscape(e.target)}">\n    <data key="d8">${e.weight}</data>\n  </edge>`)
             .join('\n');
         return `<?xml version="1.0" encoding="UTF-8"?>
+<!-- Call-a-Crawl by Webline Cloud · Created by Navneet Kumar (https://whoisnavneet.com) -->
 <graphml xmlns="http://graphml.graphdrawing.org/xmlns"
   xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
   xsi:schemaLocation="http://graphml.graphdrawing.org/xmlns
@@ -481,7 +482,7 @@ ${edgeTags}
         return `<?xml version="1.0" encoding="UTF-8"?>
 <gexf xmlns="http://www.gexf.net/1.2draft" version="1.2">
   <meta lastmodifieddate="${new Date().toISOString().slice(0, 10)}">
-    <creator>Call-a-Crawl Graph Engine</creator>
+    <creator>Call-a-Crawl by Webline Cloud · Created by Navneet Kumar (https://whoisnavneet.com)</creator>
     <description>Internal Link Topology</description>
   </meta>
   <graph defaultedgetype="directed" mode="static">

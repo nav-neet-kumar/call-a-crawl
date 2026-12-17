@@ -6,7 +6,7 @@ try{
  for(let i=0;i<40&&child.exitCode===null;i++){
   await wait(250);
   const response=await fetch('http://127.0.0.1:3001/api/health').catch(()=>null);
-  if(response?.ok&&(await response.json()).version==='0.9.1'){ready=true;break}
+  if(response?.ok&&(await response.json()).version==='0.9.2'){ready=true;break}
  }
  if(!ready)throw Error('Startup failed');
 }finally{child.kill()}
