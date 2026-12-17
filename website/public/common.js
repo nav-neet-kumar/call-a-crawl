@@ -20,7 +20,11 @@ async function verification(action){
   });
  }
  return new Promise((resolve,reject)=>{
-  const widget=turnstile.render('#verify',{sitekey:CRAWL_CONFIG.turnstileSiteKey,action,size:'flexible',callback:t=>{turnstile.remove(widget);resolve(t)},'error-callback':()=>{turnstile.remove(widget);reject(Error('Verification failed. Try again.'))}});
+  let widget;
+  const cleanup=()=>{clearTimeout(timer);if(widget!=null)turnstile.remove(widget)};
+  const fail=()=>{cleanup();reject(Error('Verification did not complete. Please try again.'))};
+  const timer=setTimeout(fail,180000);
+  widget=turnstile.render('#verify',{sitekey:CRAWL_CONFIG.turnstileSiteKey,action,size:'flexible',callback:t=>{cleanup();resolve(t)},'error-callback':fail,'timeout-callback':fail,'expired-callback':fail});
  });
 }
 async function statusInfo(){

@@ -73,10 +73,13 @@ el('scan').onsubmit=async e=>{
   }else{
    if(!url)throw Error('Enter a public HTTPS URL or paste HTML.');
    if(!(await statusInfo()).online)throw Error('Live scans are paused. Paste page HTML below for a local SEO report.');
+   notice.textContent='Complete the verification to begin.';
    let input={mode,url,token:await verification('scan')};
+   notice.textContent='Checking the website and robots.txt…';
    do{
     const data=await post('seo',input);
     show(data.page);
+    el('status').textContent=data.remaining+' of 5 shared starts left today.';
     notice.textContent=data.count+' pages processed · '+data.remaining+' shared starts left today';
     if(!data.cursor)break;
     input={cursor:data.cursor};

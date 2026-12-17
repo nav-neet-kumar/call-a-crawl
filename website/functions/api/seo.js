@@ -155,8 +155,22 @@ export async function scan(request,env){
  return {page,cursor,remaining:state.remaining,count:state.index};
 }
 export function failure(e){return e.status?reply({error:e.message},e.status):reply({error:'Unable to complete this request safely.'},503)}
-export async function onRequestPost({request,env}){
- try{return reply(await scan(request,env))}catch(e){return failure(e)}
+export async function onRequestPost({request,env,waitUntil}){
+ let result,outcome;
+ try{
+  const data=await scan(request,env);
+  result=reply(data);
+  outcome=data.page.error?'skipped':data.page.status===200?'analyzed':'unavailable';
+ }catch(e){
+  result=failure(e);
+  if(result.status>=500||result.status===422)outcome='failed_'+result.status;
+ }
+ // Count outcomes only. Never record target URLs, identities or page contents.
+ if(outcome&&env.DB&&waitUntil){
+  const day=new Date().toISOString().slice(0,10);
+  waitUntil(env.DB.prepare('INSERT INTO scan_logs VALUES (?,?,1) ON CONFLICT(day,outcome) DO UPDATE SET total=total+1').bind(day,outcome).run().catch(()=>{}));
+ }
+ return result;
 }
 async function inspect(u,{headers,text,size,status},ms,enqueue){
  const m={url:u.href,status,size,ms,title:'',meta:Object.create(null),canonical:'',lang:'',headings:[0,0,0],skipped:false,words:0,images:0,missing:0,internal:0,external:0,structured:0,invalid:0,robots:headers.get('x-robots-tag')||'',security:{}};
