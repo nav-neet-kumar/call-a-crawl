@@ -1,0 +1,25 @@
+name: Website safety and browser checks
+on:
+  push:
+    paths: ['website/**', '.github/workflows/site.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci && npx playwright install --with-deps chromium
+        working-directory: crawler
+      - run: |
+          python pages.py
+          git diff --exit-code public
+          node build.mjs
+          node --check ../worker.mjs
+          node --test test.mjs secure-egress/fetch.test.mjs
+          node browser.mjs
+        working-directory: website

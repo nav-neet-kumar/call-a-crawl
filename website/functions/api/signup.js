@@ -1,14 +1,15 @@
-export async function onRequestPost({request,env}) {
-  const json=(data,status=200)=>Response.json(data,{status,headers:{'Cache-Control':'no-store'}});
-  if(request.headers.get('Origin')!==new URL(request.url).origin) return json({error:'Invalid origin'},403);
-  if(!env.DB||!env.TURNSTILE_SECRET) return json({error:'Registration not configured'},503);
-  try {
-    const raw=await request.text(); if(raw.length>8192)return json({error:'Request too large'},413);
-    const {email,consent,token}=JSON.parse(raw); const address=String(email||'').trim().toLowerCase();
-    if(!consent||address.length>254||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address)||typeof token!=='string')return json({error:'Email, consent and verification required'},400);
-    const check=await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify',{method:'POST',body:new URLSearchParams({secret:env.TURNSTILE_SECRET,response:token})});
-    const verified=await check.json(); if(!verified.success||verified.hostname!==new URL(request.url).hostname)return json({error:'Verification failed'},403);
-    await env.DB.prepare('INSERT OR IGNORE INTO download_interest(email,created_at) VALUES (?,?)').bind(address,new Date().toISOString()).run();
-    return json({ok:true,message:'Email recorded. Continue to downloads.'});
-  }catch{return json({error:'Registration unavailable'},503);}
+import {guard,verify,reply,failure} from './seo.js';
+export async function onRequestPost({request,env}){
+ try{
+  const {email,consent,token,edition}=await guard(request,env);
+  if(!/^(Standard|(?:Windows-x64|Linux-(?:x64|arm64)|macOS-(?:x64|arm64))-Standalone)$/.test(edition))return reply({error:'Invalid edition'},400);
+  const address=typeof email==='string'?email.trim().toLowerCase():'';
+  if(email&&(!address||consent!==true||address.length>254||!/^[-a-z0-9._+%]{1,64}@[a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,63}$/.test(address)||address.includes('..')))return reply({error:'Check email and consent'},400);
+  await verify(token,request,env,'download');
+  const now=new Date().toISOString();
+  const queries=[env.DB.prepare('INSERT INTO download_counts VALUES (?,?,1) ON CONFLICT(day,edition) DO UPDATE SET clicks=clicks+1').bind(now.slice(0,10),edition)];
+  if(address)queries.push(env.DB.prepare('INSERT OR IGNORE INTO download_interest(email,created_at) VALUES (?,?)').bind(address,now));
+  await env.DB.batch(queries);
+  return reply({ok:true});
+ }catch(e){return failure(e)}
 }

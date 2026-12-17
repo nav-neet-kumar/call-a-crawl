@@ -1,0 +1,44 @@
+import {chromium} from '../crawler/node_modules/playwright/index.mjs';
+import {createServer} from 'node:http';
+import {readFileSync} from 'node:fs';
+import assert from 'node:assert/strict';
+const server=createServer((req,res)=>{
+ const path=new URL(req.url,'http://localhost').pathname;
+ if(path==='/api/status')return res.end('{"online":false}');
+ try{
+  res.setHeader('content-type',path.endsWith('.js')?'text/javascript':path.endsWith('.css')?'text/css':'text/html');
+  res.end(readFileSync('public'+path+(path.endsWith('/')?'index.html':'')));
+ }catch{res.writeHead(404);res.end()}
+});
+await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+const base='http://127.0.0.1:'+server.address().port;
+const browser=await chromium.launch();
+try{
+ for(const width of [360,1366]){
+  const page=await browser.newPage({viewport:{width,height:850}});
+  const errors=[];page.on('pageerror',e=>errors.push(e.message));
+  for(const path of ['/','/crawler/','/tools/','/docs/','/get-started/','/about/','/privacy/','/terms/','/status/','/download/','/changelog/','/404.html']){
+   await page.goto(base+path);
+   assert.equal(await page.locator('h1').count(),1);
+   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),path);
+   await page.click('#theme');
+   JSON.parse(await page.locator('script[type="application/ld+json"]').textContent());
+   if(path==='/'){
+    await page.click('#scan summary');
+    await page.fill('#html','<title>Demo</title><h1>Hello</h1><img>');
+    await page.click('[value=seo]');
+    assert.match(await page.innerText('#report'),/Provide alt/);
+    await page.emulateMedia({media:'print'});
+    assert.ok(await page.locator('#report').isVisible());
+    await page.emulateMedia({media:'screen'});
+   }
+   if(path==='/tools/'){
+    const inputs=['<title>Demo</title>','User-agent: *','<urlset><url><loc>https://example.org</loc></url></urlset>','HTTP/2 200','HTTP/2 301'];
+    for(const [i,b] of (await page.locator('#tabs button').all()).entries()){
+     await b.click();await page.fill('#source',inputs[i]);await page.click('#run');JSON.parse(await page.innerText('#result'));
+    }
+   }
+  }
+  assert.deepEqual(errors,[]);await page.close();
+ }
+}finally{await browser.close();server.close()}

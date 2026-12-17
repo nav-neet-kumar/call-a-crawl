@@ -1,17 +1,15 @@
-# Call-a-Crawl
+# Call-a-Crawl — A Webline Cloud Product
 
-Free SEO checker and website crawler by Webline Cloud.
+[Website](https://crawl.webline.cloud/) · [Download 0.9.1](https://github.com/whoisnavneet/call-a-crawl/releases/tag/v0.9.1) · [Installation](crawler/docs/INSTALL.md) · [License](crawler/LICENSE.txt)
 
-Planned official website: https://crawl.webline.cloud
+The desktop crawler uses local SQLite and runs independently on port 3001. Free for personal and commercial use. Redistribution of the author's code requires permission.
 
-## Project status
+## Development
 
-Pre-release. The public website will provide limited single-page SEO analysis and responsible same-origin crawling. Advanced inspection runs locally using the downloadable Node.js application.
+Use Node 22.13 or later. From crawler run npm ci and npm test. Install Chromium with npx playwright install chromium and set TEST_PDF=1 for PDF testing.
 
-Public crawling remains disabled until request limits, robots.txt handling, redirect validation and SSRF protections are tested. No paid plans or trial subscriptions are planned.
+From website run python pages.py to generate the pages, then node --test test.mjs secure-egress/fetch.test.mjs and node browser.mjs. The browser test uses the local crawler project's Playwright installation. Run node build.mjs for the single-module Direct Upload entry point at ../worker.mjs. Upload public assets, _headers and _redirects, with that entry point as _worker.js and route /api/* to it.
 
-## Distribution
+Apply website/schema.sql to D1, bind DB, set the Turnstile secret as TURNSTILE_SECRET and configure the public site key in config.js. Enable global_fetch_strictly_public for same-zone requests. Keep PUBLIC_SCAN_ENABLED unset except on tested Cloudflare deployments. Global fetch at the Cloudflare edge is part of the security boundary. Never expose the public scanner through local development servers. The Node secure-egress prototype is separate from Pages.
 
-Windows x64 and Linux x64 standalone ZIPs and a universal Node.js ZIP are planned for release v0.9.1, with SHA-256 checksums and installation documentation.
-
-License and redistribution review pending.
+Five verified scan starts per UTC day are shared across SEO and crawl modes. Each continuation consumes a single-use D1 digest. No target HTML is saved. Restricted robots directives can conservatively exclude additional pages. Online crawling does not execute JavaScript or follow redirects.

@@ -1,13 +1,96 @@
-const safeURL=value=>{const u=new URL(value);if(u.protocol!=='https:'||u.username||u.password||u.port||!/^([a-z0-9-]+\.)+[a-z]{2,}$/i.test(u.hostname)||/\.(local|internal|localhost|test|invalid)$/i.test(u.hostname))throw Error('Enter a public HTTPS website URL.');u.hash='';return u;};
-function inspectHTML(html,url){const doc=new DOMParser().parseFromString(html,'text/html');const meta=n=>doc.querySelector('meta[name="'+n+'"]')?.content||'';const checks=[];const add=(name,pass,detail)=>checks.push({name,pass,detail});add('Page title',!!doc.title,doc.title||'Missing title');add('Meta description',!!meta('description'),meta('description')||'Missing description');const h=doc.querySelectorAll('h1').length;add('Main heading',h===1,h+' H1 headings');add('Language',!!doc.documentElement.lang,doc.documentElement.lang||'Missing language');add('Canonical',!!doc.querySelector('link[rel=canonical]'),'Canonical declaration');add('Mobile viewport',!!meta('viewport'),'Viewport declaration');const missing=doc.querySelectorAll('img:not([alt])').length;add('Image alt attributes',!missing,missing+' images missing alt');add('Indexability',!/noindex|\\bnone\\b/i.test(meta('robots')),'Robots meta directive');const links=[...doc.querySelectorAll('a[href]')].map(a=>a.getAttribute('href'));return {url,score:Math.round(100*checks.filter(c=>c.pass).length/checks.length),checks,metrics:{'Links':links.length,'HTML characters':html.length},links};}
-async function getText(url){const r=await fetch(url,{mode:'cors',credentials:'omit',redirect:'error',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(8000)});if(!r.ok)throw Error('HTTP '+r.status);const reader=r.body.getReader();let size=0,html='';const decoder=new TextDecoder();try{while(true){const {done,value}=await reader.read();if(done)break;size+=value.length;if(size>1048576)throw Error('Page exceeds 1 MB');html+=decoder.decode(value,{stream:true});}return html+decoder.decode();}finally{await reader.cancel();}}
-window.addEventListener('DOMContentLoaded',()=>{const form=document.querySelector('#seo-form');if(!form)return;const out=document.querySelector('#scan-result'),button=form.querySelector('button[type=submit]');form.addEventListener('submit',async e=>{e.preventDefault();button.disabled=true;out.textContent='Analyzing…';try{const mode=document.querySelector('#scan-mode').value;const pasted=document.querySelector('#scan-html').value;const url=safeURL(document.querySelector('#seo-url').value||'https://example.com');if(pasted.trim()){if(pasted.length>1048576)throw Error('HTML exceeds 1 MB');renderReport(out,{mode,pages:[inspectHTML(pasted,url.href)]});return;}if(!document.querySelector('#seo-url').value)throw Error('Enter a website URL or paste HTML.');const robots=await getText(new URL('/robots.txt',url));if(/^\s*disallow\s*:\s*[^#\s]/im.test(robots))throw Error('Robots restrictions detected. Use pasted HTML instead.');const queue=[url.href],seen=new Set(queue),pages=[];while(queue.length&&pages.length<50){const target=queue.shift();out.textContent='Scanning page '+(pages.length+1)+'…';try{const p=inspectHTML(await getText(target),target);pages.push(p);if(mode==='crawl')for(const href of p.links){try{const n=safeURL(new URL(href,target).href);if(n.origin===url.origin&&!n.search&&!seen.has(n.href)&&seen.size<50){seen.add(n.href);queue.push(n.href);}}catch{}}}catch{pages.push({url:target,error:'Browser access blocked or page unavailable.'});}}renderReport(out,{mode,pages});}catch(err){out.textContent='Unable to scan directly: '+err.message+' Browser CORS or robots.txt may prevent access. Paste page HTML below instead.';}finally{button.disabled=false;}});});
-function renderReport(out,data){
-out.replaceChildren();const el=(tag,txt,cls)=>{const n=document.createElement(tag);if(txt!=null)n.textContent=txt;if(cls)n.className=cls;return n;};
-const pages=Array.isArray(data.pages)?data.pages:[],ok=pages.filter(p=>Number.isFinite(p.score)),issues=ok.reduce((n,p)=>n+p.checks.filter(c=>!c.pass).length,0);
-out.append(el('h2',data.mode==='crawl'?'Website crawl report':'SEO audit report'));
-const summary=el('div',null,'scan-summary');
-for(const [label,value] of [['Pages scanned',pages.length],['Average SEO score',ok.length?Math.round(ok.reduce((n,p)=>n+p.score,0)/ok.length)+'/100':'—'],['Issues found',issues]]){const card=el('div',null,'scan-stat');card.append(el('small',label),el('strong',String(value)));summary.append(card);}out.append(summary);
-if(data.partial)out.append(el('p','Partial report: scan reached its time limit.'));
-for(const p of pages){const d=el('details',null,'scan-page'),s=el('summary');s.append(el('span',p.url),el('strong',p.error?'Unavailable':p.score+'/100',p.error?'scan-fail':p.score>=80?'scan-pass':'scan-fail'));d.append(s);if(p.error)d.append(el('p',p.error));else{const metrics=el('div',null,'scan-metrics');for(const [k,v] of Object.entries(p.metrics||{}))metrics.append(el('span',k+': '+v));d.append(metrics);for(const check of p.checks||[]){const line=el('div',null,'scan-check');line.append(el('strong',(check.pass?'✓ ':'! ')+check.name,check.pass?'scan-pass':'scan-fail'),el('span',check.detail));d.append(line);}}out.append(d);}
+function localPage(raw,url){
+ if(new Blob([raw]).size>1048576)throw Error('Paste up to 1 MiB of HTML.');
+ const t=document.createElement('template');
+ t.innerHTML=raw;
+ const d=t.content,all=q=>[...d.querySelectorAll(q)];
+ const meta=Object.create(null);
+ for(const m of all('meta'))meta[(m.name||m.getAttribute('property')||'').toLowerCase()]=m.content;
+ const structured=all('script[type="application/ld+json"]');
+ let invalid=0,prev=0,skipped=false,internal=0,external=0;
+ for(const item of structured)try{const j=JSON.parse(item.textContent);if(!j||typeof j!=='object')invalid++}catch{invalid++}
+ for(const h of all('h1,h2,h3')){const level=Number(h.tagName[1]);if(level>prev+1)skipped=true;prev=level}
+ for(const a of all('a[href]'))try{
+  const u=new URL(a.getAttribute('href'),url);
+  if(u.origin===new URL(url).origin)internal++;else if(/^https?:$/.test(u.protocol))external++;
+ }catch{}
+ const title=d.querySelector('title')?.textContent||'';
+ for(const node of all('style,script,noscript,title,template'))node.remove();
+ const lang=raw.match(/<html\b[^>]*\blang\s*=\s*["']?([\w-]+)/i)?.[1];
+ return {url:url||'Pasted HTML',size:new Blob([raw]).size,title,lang,meta,canonical:d.querySelector('link[rel=canonical]')?.getAttribute('href'),headings:[1,2,3].map(i=>all('h'+i).length),skipped,images:all('img').length,missing:all('img:not([alt])').length,words:(d.textContent.match(/\S+/g)||[]).length,structured:structured.length,invalid,internal:url?internal:null,external:url?external:null};
 }
+function node(parent,tag,text,cls){
+ const n=document.createElement(tag);if(text!=null)n.textContent=text;if(cls)n.className=cls;parent.append(n);return n;
+}
+function show(m){
+ const panel=node(el('report'),'section',null,'panel');
+ node(panel,'h2',m.url);
+ if(m.error){node(panel,'p',m.error,'issue');return}
+ const meta=m.meta, directives=[m.robots,meta.robots,meta.googlebot].filter(Boolean).join(', ');
+ const categories={},issues=[];
+ function check(group,pass,action,priority=2){
+  if(pass==null)return;
+  (categories[group]??=[]).push(!!pass);
+  if(!pass)issues.push({action,priority});
+ }
+ check('Metadata',m.title.trim(),'Write a unique title.',1);
+ check('Metadata',meta.description?.trim()||false,'Summarize the page in a meta description.');
+ check('Metadata',!!m.canonical,'Declare a canonical URL.');
+ check('Content',m.headings[0]===1,'Use one descriptive H1.',1);
+ check('Content',!m.skipped,'Avoid skipping heading levels.');
+ check('Content',m.images?m.missing===0:null,'Provide alt attributes for images.');
+ check('Technical',!!meta.viewport,'Add a mobile viewport.');
+ check('Technical',!!m.lang,'Declare the document language.');
+ check('Technical',m.status?m.url.startsWith('https:'):null,'Use HTTPS.',1);
+ check('Indexing',!/noindex|\bnone\b/i.test(directives),'Review indexing restrictions before publishing.',1);
+ check('Social',!!(meta['og:title']&&meta['og:description']),'Add Open Graph title and description.',3);
+ check('Social',!!meta['twitter:card'],'Set a Twitter card type.',3);
+ check('Structured data',m.structured?!m.invalid:null,'Fix JSON-LD syntax.');
+ const score=a=>Math.round(100*a.filter(Boolean).length/a.length);
+ node(panel,'h3',score(Object.values(categories).flat())+' / 100 · '+issues.length+' recommendations');
+ const grid=node(panel,'div',null,'grid');
+ for(const [label,checks] of Object.entries(categories)){
+  const box=node(grid,'div',label+' · '+score(checks)+'%','meter');
+  const bar=node(box,'progress');bar.max=100;bar.value=score(checks);bar.setAttribute('aria-label',label);
+ }
+ const list=node(panel,'ol');
+ for(const i of issues.sort((a,b)=>a.priority-b.priority))node(list,'li',['','High','Medium','Low'][i.priority]+' · '+i.action);
+ const dl=node(panel,'dl');
+ const facts={'Title':m.title,'Description':meta.description,'Canonical':m.canonical,'H1 / H2 / H3':m.headings.join(' / '),'Approx. words':m.words,'Language':m.lang,'Robots directives':directives||'None detected','HTTP status':m.status,'Fetch time (ms)':m.ms,'HTML bytes':m.size,'Internal / external links':m.internal==null?null:m.internal+' / '+m.external,'Images / missing alt':m.images+' / '+m.missing,'JSON-LD':m.structured+' blocks, '+m.invalid+' invalid','Open Graph':meta['og:title'],'Twitter card':meta['twitter:card'],'Security headers':m.security?Object.entries(m.security).map(([k,v])=>k+' '+(v?'present':'absent')).join(', '):null};
+ for(const [k,v] of Object.entries(facts)){node(dl,'dt',k);node(dl,'dd',v===null?'Unavailable':v||v===0?v:m.status?'Not found': 'Not detected or unavailable')}
+ node(panel,'small','Score uses applicable checks only. Link counts do not verify destinations. JSON-LD checks syntax only.');
+}
+el('scan').onsubmit=async e=>{
+ e.preventDefault();
+ const mode=e.submitter.value,url=el('url').value.trim(),raw=el('html').value;
+ const notice=el('notice'),out=el('report');
+ out.replaceChildren();notice.textContent='';
+ const buttons=el('scan').querySelectorAll('button');
+ buttons.forEach(b=>b.disabled=true);
+ try{
+  if(raw.trim()){
+   if(mode==='crawl')throw Error('Pasted HTML supports one page. Choose Analyze SEO.');
+   show(localPage(raw,url));notice.textContent='Local analysis complete. No HTML uploaded.';
+  }else{
+   if(!url)throw Error('Enter a public HTTPS URL or paste HTML.');
+   if(!(await statusInfo()).online)throw Error('Live scans are paused. Paste page HTML below for a local SEO report.');
+   let input={mode,url,token:await verification('scan')};
+   do{
+    const data=await post('seo',input);
+    show(data.page);
+    notice.textContent=data.count+' pages processed · '+data.remaining+' shared starts left today';
+    if(!data.cursor)break;
+    input={cursor:data.cursor};
+    await new Promise(r=>setTimeout(r,2200));
+   }while(true);
+  }
+ }catch(err){notice.textContent=err.message}
+ finally{
+  if(out.children.length){
+   const row=node(out,'div',null,'row');
+   node(row,'button','Print / Save PDF').onclick=()=>print();
+   node(row,'button','Copy report').onclick=async e=>{try{await navigator.clipboard.writeText(out.innerText);e.target.textContent='Copied'}catch{e.target.textContent='Select report text to copy'}};
+   out.scrollIntoView();
+  }
+  buttons.forEach(b=>b.disabled=false);
+ }
+};
