@@ -38,4 +38,4 @@ node dist/cli.js help
 See docs/SERVER.md, docs/TROUBLESHOOTING.md and deploy/. For system Node use the supplied system-node service variant and adjust the executable path to your installed Node. Never expose the unauthenticated engine directly to the public internet.
 
 ## Release limitations
-Original TypeScript sources are unavailable; dist contains editable JavaScript. Browser binaries are not included. Bundled runtime redistribution rights and third-party notices must be reviewed before public distribution.
+Original TypeScript sources are unavailable; dist contains editable JavaScript. Browser binaries are not included. See LICENSE.txt for permitted use and third-party notices.

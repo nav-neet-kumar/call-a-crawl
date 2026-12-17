@@ -1,0 +1,10 @@
+Call-a-Crawl 0.9.1
+Copyright © 2026 Navneet Kumar. All rights reserved.
+
+You may download, install and run Call-a-Crawl free of charge for personal and commercial purposes. You may make copies for your own installation and backup. You may not redistribute the author's code or application, in original or modified form, without prior written permission. Retain the copyright notice.
+
+Third-party software remains governed by its own licenses. These terms do not restrict rights granted under those licenses. The standalone archives include the Node.js license in bin and dependency notices in node_modules. See package-lock.json for versions and license identifiers.
+
+The application is provided as is, without warranty to the extent permitted by law. Only inspect sites you have permission to access.
+
+Contact info@webline.cloud
