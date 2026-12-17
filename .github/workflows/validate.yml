@@ -40,3 +40,4 @@ jobs:
       - run: npm test
         env:
           TEST_PDF: "1"
+      - run: node ../.github/desktop-ui.mjs
