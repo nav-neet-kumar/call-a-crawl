@@ -22,9 +22,21 @@ function node(parent,tag,text,cls){
  const n=document.createElement(tag);if(text!=null)n.textContent=text;if(cls)n.className=cls;parent.append(n);return n;
 }
 function show(m){
+ if(!el('report').children.length){
+  const credit=node(el('report'),'p',null,'report-credit');
+  node(credit,'strong','Call-a-Crawl by Webline Cloud');
+  node(credit,'br');
+  node(credit,'a','Created by Navneet Kumar (whoisnavneet.com)').href='https://whoisnavneet.com/';
+ }
  const panel=node(el('report'),'section',null,'panel');
  node(panel,'h2',m.url);
  if(m.error){node(panel,'p',m.error,'issue');return}
+ // HTMLRewriter emits escaped text. Decode entities without inserting markup.
+ if(m.status){
+  const decode=s=>{const box=document.createElement('textarea');box.innerHTML=s.replaceAll('<','&lt;');return box.value};
+  m.title=decode(m.title);
+  for(const key of Object.keys(m.meta))m.meta[key]=decode(m.meta[key]);
+ }
  const meta=m.meta, directives=[m.robots,meta.robots,meta.googlebot].filter(Boolean).join(', ');
  const categories={},issues=[];
  function check(group,pass,action,priority=2){
@@ -46,7 +58,7 @@ function show(m){
  check('Social',!!meta['twitter:card'],'Set a Twitter card type.',3);
  check('Structured data',m.structured?!m.invalid:null,'Fix JSON-LD syntax.');
  const score=a=>Math.round(100*a.filter(Boolean).length/a.length);
- node(panel,'h3',score(Object.values(categories).flat())+' / 100 · '+issues.length+' recommendations');
+ node(panel,'h3',score(Object.values(categories).flat())+' / 100 · '+issues.length+(issues.length===1?' recommendation':' recommendations'));
  const grid=node(panel,'div',null,'grid');
  for(const [label,checks] of Object.entries(categories)){
   const box=node(grid,'div',label+' · '+score(checks)+'%','meter');
@@ -80,7 +92,7 @@ el('scan').onsubmit=async e=>{
     const data=await post('seo',input);
     show(data.page);
     el('status').textContent=data.remaining+' of 5 shared starts left today.';
-    notice.textContent=data.count+' pages processed · '+data.remaining+' shared starts left today';
+    notice.textContent=data.count+(data.count===1?' page processed · ':' pages processed · ')+data.remaining+' shared starts left today';
     if(!data.cursor)break;
     input={cursor:data.cursor};
     await new Promise(r=>setTimeout(r,2200));

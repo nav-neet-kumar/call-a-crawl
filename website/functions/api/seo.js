@@ -97,7 +97,7 @@ export function permitted(text,path){
 }
 const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 async function remote(url,robots=false){
- const r=await fetch(url.href,{redirect:'manual',signal:AbortSignal.timeout(10000),headers:{'user-agent':'Call-a-Crawl/1.0 (+https://crawl.webline.cloud)','accept':robots?'text/plain':'text/html'}});
+ const r=await fetch(url.href,{redirect:'manual',signal:AbortSignal.timeout(10000),headers:{'user-agent':'Call-a-Crawl/0.9.2 (Webline Cloud; +https://crawl.webline.cloud/)','accept':robots?'text/plain':'text/html'}});
  requireThat(!r.headers.has('cf-mitigated')&&![401,403,407,429].includes(r.status),'Access restricted by website',403);
  requireThat(r.status<300||r.status>=400,'Redirect refused. Enter the final HTTPS address.',422);
  if(robots&&r.status===404)return {text:''};

@@ -20,6 +20,8 @@ try{
   for(const path of ['/','/crawler/','/tools/','/docs/','/get-started/','/about/','/privacy/','/terms/','/status/','/download/','/changelog/','/404.html']){
    await page.goto(base+path);
    assert.equal(await page.locator('h1').count(),1);
+   assert.ok((await page.title()).includes('Call-a-Crawl by Webline Cloud'));
+   assert.ok((await page.innerText('footer')).includes('Navneet Kumar (whoisnavneet.com)'));
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),path);
    await page.click('#theme');
    JSON.parse(await page.locator('script[type="application/ld+json"]').textContent());

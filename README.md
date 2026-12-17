@@ -1,6 +1,8 @@
-# Call-a-Crawl — A Webline Cloud Product
+# Call-a-Crawl by Webline Cloud
 
-[Website](https://crawl.webline.cloud/) · [Download 0.9.1](https://github.com/whoisnavneet/call-a-crawl/releases/tag/v0.9.1) · [Installation](crawler/docs/INSTALL.md) · [License](crawler/LICENSE.txt)
+Created by [Navneet Kumar (whoisnavneet.com)](https://whoisnavneet.com/)
+
+[Website](https://crawl.webline.cloud/) · [Download 0.9.2](https://github.com/whoisnavneet/call-a-crawl/releases/tag/v0.9.2) · [Installation](crawler/docs/INSTALL.md) · [License](crawler/LICENSE.txt)
 
 The desktop crawler uses local SQLite and runs independently on port 3001. Free for personal and commercial use. Redistribution of the author's code requires permission.
 
