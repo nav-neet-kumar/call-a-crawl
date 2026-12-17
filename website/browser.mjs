@@ -17,7 +17,7 @@ try{
  for(const width of [360,1366]){
   const page=await browser.newPage({viewport:{width,height:850}});
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
-  for(const path of ['/','/crawler/','/tools/','/docs/','/get-started/','/about/','/privacy/','/terms/','/status/','/download/','/changelog/','/404.html']){
+  for(const path of ['/','/crawler/','/tools/','/docs/','/get-started/','/about/','/privacy/','/terms/','/status/','/download/','/changelog/','/404.html','/features/','/troubleshooting/']){
    await page.goto(base+path);
    assert.equal(await page.locator('h1').count(),1);
    assert.ok((await page.title()).includes('Call-a-Crawl by Webline Cloud'));
@@ -37,6 +37,41 @@ try{
     assert.ok(await page.locator('#report').isVisible());
     await page.emulateMedia({media:'screen'});
    }
+   if(path==='/get-started/'){
+    for(const os of ['Windows','Linux','macOS']){
+     await page.getByRole('button',{name:os,exact:true}).click();
+     assert.ok(await page.isVisible('section[data-system="'+os+'"]'));
+    }
+   }
+   if(path==='/troubleshooting/'){
+    await page.fill('#filter','EADDRINUSE');
+    assert.equal(await page.locator('.issues details:visible').count(),1);
+   }
+   if(path==='/crawler/'){
+    await page.route('**/api/status',r=>r.fulfill({json:{online:true,remaining:5}}));
+    await page.evaluate(()=>{window.verification=async()=> 'test-only'});
+    const pageData={title:'Fixture',url:'https://example.org/',meta:{},images:0,headings:[1,0,0],status:200,words:50};
+    let n=0;
+    await page.route('**/api/seo',r=>{
+     n++;
+     const m=n===3?{url:'https://example.org/skip',error:'Restricted by robots.txt'}:{...pageData,url:pageData.url+n};
+     return r.fulfill({json:{count:n,page:m,cursor:n<3?'next':null,remaining:4}});
+    });
+    await page.fill('#url',pageData.url);
+    await page.click('[value=crawl]');
+    await page.waitForSelector('.score-summary');
+    assert.match(await page.innerText('.score-summary'),/2 of 3 pages analyzed/);
+    await page.getByRole('button',{name:/^Issues/}).click();
+    assert.match(await page.innerText('#report'),/duplicate title/);
+    await page.getByRole('button',{name:/^Pages/}).click();
+    await page.fill('input[type=search]','skip');
+    assert.equal(await page.locator('tbody tr:visible').count(),1);
+    await page.click('.page-link:visible');
+    assert.match(await page.innerText('.detail'),/Restricted by robots/);
+    await page.getByRole('button',{name:'New scan'}).click();
+    await page.unrouteAll();
+   }
+   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),path);
    if(path==='/tools/'){
     const inputs=['<title>Demo</title>','User-agent: *','<urlset><url><loc>https://example.org</loc></url></urlset>','HTTP/2 200','HTTP/2 301'];
     for(const [i,b] of (await page.locator('#tabs button').all()).entries()){

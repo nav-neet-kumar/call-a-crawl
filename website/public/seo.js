@@ -21,91 +21,244 @@ function localPage(raw,url){
 function node(parent,tag,text,cls){
  const n=document.createElement(tag);if(text!=null)n.textContent=text;if(cls)n.className=cls;parent.append(n);return n;
 }
-function show(m){
- if(!el('report').children.length){
-  const credit=node(el('report'),'p',null,'report-credit');
-  node(credit,'strong','Call-a-Crawl by Webline Cloud');
-  node(credit,'br');
-  node(credit,'a','Created by Navneet Kumar (whoisnavneet.com)').href='https://whoisnavneet.com/';
- }
- const panel=node(el('report'),'section',null,'panel');
- node(panel,'h2',m.url);
- if(m.error){node(panel,'p',m.error,'issue');return}
- // HTMLRewriter emits escaped text. Decode entities without inserting markup.
+const percentage=values=>Math.round(100*values.filter(Boolean).length/values.length);
+const rating=n=>n==null?'Unrated':n>=90?'Excellent':n>=75?'Good':n>=50?'Needs work':'Poor';
+const tone=n=>n==null?'neutral':n>=75?'positive':n>=50?'caution':'negative';
+const severity=['','High','Medium','Low'];
+function audit(m){
+ const issues=[],categories={};
+ if(m.error)return {m,score:null,issues,categories};
  if(m.status){
+  // Text supplied by HTMLRewriter can contain character references.
   const decode=s=>{const box=document.createElement('textarea');box.innerHTML=s.replaceAll('<','&lt;');return box.value};
   m.title=decode(m.title);
   for(const key of Object.keys(m.meta))m.meta[key]=decode(m.meta[key]);
  }
  const meta=m.meta, directives=[m.robots,meta.robots,meta.googlebot].filter(Boolean).join(', ');
- const categories={},issues=[];
  function check(group,pass,action,priority=2){
   if(pass==null)return;
   (categories[group]??=[]).push(!!pass);
-  if(!pass)issues.push({action,priority});
+  if(!pass)issues.push({group,action,priority,url:m.url});
  }
- check('Metadata',m.title.trim(),'Write a unique title.',1);
- check('Metadata',meta.description?.trim()||false,'Summarize the page in a meta description.');
+ check('Metadata',m.title.trim(),'Write a descriptive page title.',1);
+ check('Metadata',!!meta.description?.trim(),'Summarize this page in a meta description.');
  check('Metadata',!!m.canonical,'Declare a canonical URL.');
- check('Content',m.headings[0]===1,'Use one descriptive H1.',1);
+ if(m.canonical&&(/^https?:/i.test(m.canonical)||/^https?:/i.test(m.url))){
+  let valid=false;
+  try{const u=new URL(m.canonical,/^https?:/.test(m.url)?m.url:undefined);valid=['http:','https:'].includes(u.protocol)&&!u.username&&!u.password&&!u.hash}catch{}
+  check('Metadata',valid,'Use a valid HTTP or HTTPS canonical without a fragment or credentials.',1);
+ }
+ check('Content',m.headings[0]===1,'Use one descriptive H1. Found '+m.headings[0]+'.',1);
  check('Content',!m.skipped,'Avoid skipping heading levels.');
- check('Content',m.images?m.missing===0:null,'Provide alt attributes for images.');
+ check('Content',m.images?m.missing===0:null,'Provide alt attributes for images. Missing on '+m.missing+' of '+m.images+'.');
  check('Technical',!!meta.viewport,'Add a mobile viewport.');
  check('Technical',!!m.lang,'Declare the document language.');
  check('Technical',m.status?m.url.startsWith('https:'):null,'Use HTTPS.',1);
- check('Indexing',!/noindex|\bnone\b/i.test(directives),'Review indexing restrictions before publishing.',1);
- check('Social',!!(meta['og:title']&&meta['og:description']),'Add Open Graph title and description.',3);
+ check('Indexing',!/noindex|\bnone\b/i.test(directives),'Confirm that blocking indexing is intentional.',1);
+ check('Social',!!(meta['og:title']&&meta['og:description']),'Add an Open Graph title and description.',3);
  check('Social',!!meta['twitter:card'],'Set a Twitter card type.',3);
- check('Structured data',m.structured?!m.invalid:null,'Fix JSON-LD syntax.');
- const score=a=>Math.round(100*a.filter(Boolean).length/a.length);
- node(panel,'h3',score(Object.values(categories).flat())+' / 100 · '+issues.length+(issues.length===1?' recommendation':' recommendations'));
- const grid=node(panel,'div',null,'grid');
- for(const [label,checks] of Object.entries(categories)){
-  const box=node(grid,'div',label+' · '+score(checks)+'%','meter');
-  const bar=node(box,'progress');bar.max=100;bar.value=score(checks);bar.setAttribute('aria-label',label);
+ check('Structured data',m.structured?!m.invalid:null,'Correct the JSON-LD syntax in '+m.invalid+' blocks.');
+ const values=Object.values(categories).flat();
+ return {m,score:percentage(values),issues,categories,directives,total:values.length,passed:values.filter(Boolean).length};
+}
+
+function action(parent,text,fn,cls){
+ const b=node(parent,'button',text,cls);b.type='button';b.onclick=fn;return b;
+}
+function scoreGauge(parent,n){
+ const wrap=node(parent,'div',null,'gauge '+tone(n));
+ const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+ svg.setAttribute('viewBox','0 0 120 120');svg.setAttribute('aria-hidden','true');
+ for(const fill of [100,n??0]){
+  const circle=document.createElementNS(svg.namespaceURI,'circle');
+  for(const [k,v] of Object.entries({cx:60,cy:60,r:53,pathLength:100,'stroke-dasharray':fill+' 100'}))circle.setAttribute(k,String(v));
+  svg.append(circle);
  }
- const list=node(panel,'ol');
- for(const i of issues.sort((a,b)=>a.priority-b.priority))node(list,'li',['','High','Medium','Low'][i.priority]+' · '+i.action);
+ wrap.append(svg);
+ const label=node(wrap,'div');node(label,'strong',n??'–');node(label,'small','out of 100');
+}
+function categories(parent,items){
+ const box=node(parent,'section',null,'breakdown');
+ node(box,'h3','Category scores');
+ for(const [name,checks] of Object.entries(items)){
+  const value=percentage(checks),row=node(box,'div',null,'bar-row '+tone(value));
+  node(row,'span',name);
+  const bar=node(row,'progress');bar.max=100;bar.value=value;bar.setAttribute('aria-label',name);
+  node(row,'b',value+'%');
+ }
+}
+function showIssues(parent,issues,showUrl=true){
+ if(!issues.length){node(parent,'p','No issues detected by these checks.');return}
+ for(const issue of issues){
+  const item=node(parent,'div',null,'finding');
+  node(item,'span',severity[issue.priority],'flag level'+issue.priority);
+  const info=node(item,'div');
+  node(info,'strong',issue.action);
+  node(info,'small',issue.group+(showUrl?' · '+issue.url:''));
+ }
+}
+function detail(parent,result){
+ const {m,directives,score,passed,total}=result;
+ const panel=node(parent,'section',null,'detail');
+ node(panel,'h2',m.url);
+ if(m.error){node(panel,'p',m.error,'issue');return}
+ const meta=m.meta;
+ node(panel,'p',score+'/100 · '+rating(score)+' · '+passed+' of '+total+' checks passed',tone(score));
+ const snippet=node(panel,'div',null,'snippet');
+ node(snippet,'small','Search preview · Actual results can differ');
+ node(snippet,'strong',m.title.trim()||'No title found');
+ node(snippet,'p',meta.description||'No meta description found');
+ node(snippet,'small',Array.from(m.title.trim()).length+' title characters · '+Array.from(meta.description||'').length+' description characters');
  const dl=node(panel,'dl');
- const facts={'Title':m.title,'Description':meta.description,'Canonical':m.canonical,'H1 / H2 / H3':m.headings.join(' / '),'Approx. words':m.words,'Language':m.lang,'Robots directives':directives||'None detected','HTTP status':m.status,'Fetch time (ms)':m.ms,'HTML bytes':m.size,'Internal / external links':m.internal==null?null:m.internal+' / '+m.external,'Images / missing alt':m.images+' / '+m.missing,'JSON-LD':m.structured+' blocks, '+m.invalid+' invalid','Open Graph':meta['og:title'],'Twitter card':meta['twitter:card'],'Security headers':m.security?Object.entries(m.security).map(([k,v])=>k+' '+(v?'present':'absent')).join(', '):null};
- for(const [k,v] of Object.entries(facts)){node(dl,'dt',k);node(dl,'dd',v===null?'Unavailable':v||v===0?v:m.status?'Not found': 'Not detected or unavailable')}
+ const facts={'Title':m.title,'Description':meta.description,'Canonical':m.canonical,'H1 / H2 / H3':m.headings.join(' / '),'Approx. words':m.words,'Language':m.lang,'Robots directives':directives||'None detected','Indexing':/noindex|\bnone\b/i.test(directives)?'Restriction detected':'No blocking directive detected','Link following':/nofollow|\bnone\b/i.test(directives)?'Restricted by directive':'No restriction detected','HTTP status':m.status,'Fetch time (ms)':m.ms,'HTML bytes':m.size,'Internal / external links':m.internal==null?null:m.internal+' / '+m.external,'Images / missing alt':m.images+' / '+m.missing,'JSON-LD':m.structured+' blocks, '+m.invalid+' invalid','Open Graph':meta['og:title'],'Twitter card':meta['twitter:card'],'Security headers':m.security?Object.entries(m.security).map(([k,v])=>k+' '+(v?'present':'absent')).join(', '):null};
+ for(const [k,v] of Object.entries(facts)){node(dl,'dt',k);node(dl,'dd',v==null&&['HTTP status','Fetch time (ms)','Security headers','Internal / external links'].includes(k)?'Unavailable':v||v===0?v:m.status?'Not found': 'Not detected or unavailable')}
  node(panel,'small','Score uses applicable checks only. Link counts do not verify destinations. JSON-LD checks syntax only.');
 }
+
+function saveCSV(records){
+ const rows=[['URL','Score','Rating','HTTP status','Title','Description','H1','Words','Internal','External','Missing alt','Issues','Error']];
+ for(const {m,score,issues} of records)rows.push([m.url,score,rating(score),m.status,m.title,m.meta?.description,m.headings?.[0],m.words,m.internal,m.external,m.missing,issues.map(i=>i.action).join(' | '),m.error]);
+ const csv=rows.map(row=>row.map(value=>{
+  const s=String(value??'').replace(/^([\s]*[+=@-])/,"'$1");
+  return '"'+s.replaceAll('"','""')+'"';
+ }).join(',')).join('\r\n');
+ const link=document.createElement('a');
+ link.href=URL.createObjectURL(new Blob(['\uFEFF',csv],{type:'text/csv;charset=utf-8'}));
+ link.download='Call-a-Crawl-report.csv';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000);
+}
+function render(records,mode,warning){
+ const out=el('report'),good=records.filter(r=>r.score!==null),crawl=mode==='crawl';
+ const average=good.length?Math.round(good.reduce((a,r)=>a+r.score,0)/good.length):null;
+ const issues=good.flatMap(r=>r.issues),groups={};
+ for(const r of good)for(const [key,values] of Object.entries(r.categories))(groups[key]??=[]).push(...values);
+ const duplicates=[];
+ for(const [key,get] of [['title',r=>r.m.title],['description',r=>r.m.meta.description]]){
+  const map=new Map();
+  for(const r of good){
+   const value=get(r)?.trim().toLowerCase();if(!value)continue;
+   if(!map.has(value))map.set(value,[]);
+   map.get(value).push(r.m.url);
+  }
+  for(const urls of map.values())if(urls.length>1)duplicates.push({action:'Review duplicate '+key+' across '+urls.length+' pages.',priority:2,group:'Cross-page check',url:urls.join(' · ')});
+ }
+ issues.push(...duplicates);issues.sort((a,b)=>a.priority-b.priority);
+ out.replaceChildren();
+ document.body.classList.add('reading');
+ const head=node(out,'div',null,'report-head');
+ const heading=node(head,'div');
+ node(heading,'small',crawl?'WEBSITE CRAWL':'SEO REPORT');
+ node(heading,'h1',records[0].m.url);
+ action(head,'New scan',()=>{
+  document.body.classList.remove('reading');out.replaceChildren();
+  el('notice').textContent='';el('html').value='';el('url').focus();window.scrollTo(0,0);
+ },'primary');
+ if(warning)node(out,'p','Partial results · '+warning,'issue');
+ const summary=node(out,'section',null,'score-summary');
+ scoreGauge(summary,average);
+ const verdict=node(summary,'div',null,'verdict');
+ node(verdict,'small',crawl?'Average page score':'Page score');
+ node(verdict,'h2',rating(average),tone(average));
+ node(verdict,'p',!good.length?'No pages could be scored.':crawl?good.length+' of '+records.length+' pages analyzed':good[0].passed+' of '+good[0].total+' checks passed');
+ const stats=node(summary,'div',null,'report-stats');
+ const metric=(label,value,cls='')=>{const item=node(stats,'div');node(item,'strong',value,cls);node(item,'small',label)};
+ const first=records[0].m;
+ metric('Issues',good.length?issues.length:'–');
+ metric('High priority',good.length?issues.filter(i=>i.priority===1).length:'–',issues.some(i=>i.priority===1)?'negative':'');
+ if(crawl){metric('Analyzed',good.length);metric('Skipped',records.length-good.length)}
+ else {metric('Words',first.words??'–');metric(first.status?'HTTP status':'Images',first.status??first.images??'–')}
+ const controls=node(out,'div',null,'report-controls');
+ const tabs=node(controls,'div',null,'tabs');
+ const actions=node(controls,'div',null,'row');
+ const views=node(out,'div');
+ const nav=[];
+ function view(label){
+  const panel=node(views,'section',null,'view');
+  const open=()=>{for(const item of nav){item.panel.hidden=item.panel!==panel;item.button.setAttribute('aria-pressed',String(item.panel===panel))}};
+  const button=action(tabs,label,open);nav.push({panel,button,open});
+  return panel;
+ }
+ const overview=view('Overview'),pages=crawl?view('Pages ('+records.length+')'):null,findings=view('Issues ('+issues.length+')'),details=view('Page details');
+ function selectPage(result){
+  details.replaceChildren();detail(details,result);
+  if(crawl&&!result.m.error){categories(details,result.categories);showIssues(details,result.issues,false)}
+ }
+ selectPage(good[0]||records[0]);
+ if(good.length){
+  const split=node(overview,'div',null,'score-grid');
+  categories(split,groups);
+  const next=node(split,'section');
+  node(next,'h3','What to fix first');
+  showIssues(next,issues.slice(0,3),crawl);
+  if(issues.length>3)action(next,'View all issues →',nav.at(-2).open);
+  if(!crawl)detail(overview,good[0]);
+  node(overview,'p','Each applicable check counts equally. '+(crawl?'The site score averages scored pages. Skipped pages and cross-page warnings do not affect it. ':'')+'Excellent 90–100 · Good 75–89 · Needs work 50–74 · Poor 0–49.','method');
+  showIssues(findings,issues,crawl);
+ }else{
+  node(overview,'p',first.error||'No results.','issue');node(findings,'p','No page was available for checks.');
+ }
+ if(pages){
+  const filter=node(pages,'input');filter.type='search';filter.placeholder='Filter by URL, title or status';filter.setAttribute('aria-label',filter.placeholder);
+  const scroller=node(pages,'div',null,'table-scroll'),table=node(scroller,'table');
+  const head=node(node(table,'thead'),'tr');
+  for(const field of ['Page','HTTP','Score','Issues','Words','Fetch time'])node(head,'th',field);
+  const body=node(table,'tbody');
+  const rows=records.map(r=>{
+   const m=r.m,tr=node(body,'tr'),td=node(tr,'td');
+   action(td,m.url,()=>{selectPage(r);nav.at(-1).open();controls.scrollIntoView()},'page-link');
+   node(td,'small',m.error||m.title||'Untitled');
+   node(tr,'td',m.status??'–');node(tr,'td',r.score??'–',tone(r.score));
+   node(tr,'td',m.error?'–':r.issues.length);node(tr,'td',m.words??'–');node(tr,'td',m.ms==null?'–':m.ms+' ms');
+   return tr;
+  });
+  const count=node(pages,'small',rows.length+' pages');
+  filter.oninput=()=>{
+   for(const row of rows)row.hidden=!row.textContent.toLowerCase().includes(filter.value.trim().toLowerCase());
+   count.textContent=rows.filter(r=>!r.hidden).length+' matching pages';
+  };
+ }
+ nav[0].open();
+ action(actions,'CSV ↓',()=>saveCSV(records));
+ action(actions,'Print / PDF',()=>print());
+ action(actions,'Copy',async e=>{
+  const b=e.currentTarget;
+  try{await navigator.clipboard.writeText(['Call-a-Crawl by Webline Cloud',first.url,'Score '+(average??'Unavailable'),views.innerText,'Created by Navneet Kumar (whoisnavneet.com)'].join('\n'));b.textContent='Copied'}catch{b.textContent='Select report text'}
+ });
+ const credit=node(out,'p',null,'report-credit');
+ node(credit,'strong','Call-a-Crawl by Webline Cloud');
+ node(credit,'a','Created by Navneet Kumar (whoisnavneet.com)').href='https://whoisnavneet.com/';
+ out.tabIndex=-1;out.focus({preventScroll:true});out.scrollIntoView({block:'start'});
+}
+
 el('scan').onsubmit=async e=>{
  e.preventDefault();
  const mode=e.submitter.value,url=el('url').value.trim(),raw=el('html').value;
- const notice=el('notice'),out=el('report');
- out.replaceChildren();notice.textContent='';
+ const notice=el('notice'),records=[];
  const buttons=el('scan').querySelectorAll('button');
  buttons.forEach(b=>b.disabled=true);
+ let warning='';
  try{
   if(raw.trim()){
    if(mode==='crawl')throw Error('Pasted HTML supports one page. Choose Analyze SEO.');
-   show(localPage(raw,url));notice.textContent='Local analysis complete. No HTML uploaded.';
+   records.push(audit(localPage(raw,url)));
   }else{
    if(!url)throw Error('Enter a public HTTPS URL or paste HTML.');
-   if(!(await statusInfo()).online)throw Error('Live scans are paused. Paste page HTML below for a local SEO report.');
+   const status=await statusInfo();
+   if(!status.online)throw Error('Live scans are paused. Paste HTML for a local report.');
+   if(!status.remaining)throw Error('Daily scan limit reached. Paste HTML or try at 00:00 UTC.');
    notice.textContent='Complete the verification to begin.';
    let input={mode,url,token:await verification('scan')};
    notice.textContent='Checking the website and robots.txt…';
    do{
     const data=await post('seo',input);
-    show(data.page);
-    el('status').textContent=data.remaining+' of 5 shared starts left today.';
-    notice.textContent=data.count+(data.count===1?' page processed · ':' pages processed · ')+data.remaining+' shared starts left today';
+    records.push(audit(data.page));
+    el('status').textContent=data.remaining+' of 5 shared scans left · Resets at 00:00 UTC';
+    notice.textContent='Processing page '+data.count+' of up to 50 · '+data.page.url;
     if(!data.cursor)break;
     input={cursor:data.cursor};
     await new Promise(r=>setTimeout(r,2200));
    }while(true);
   }
- }catch(err){notice.textContent=err.message}
- finally{
-  if(out.children.length){
-   const row=node(out,'div',null,'row');
-   node(row,'button','Print / Save PDF').onclick=()=>print();
-   node(row,'button','Copy report').onclick=async e=>{try{await navigator.clipboard.writeText(out.innerText);e.target.textContent='Copied'}catch{e.target.textContent='Select report text to copy'}};
-   out.scrollIntoView();
-  }
-  buttons.forEach(b=>b.disabled=false);
- }
+ }catch(err){warning=err.message;notice.textContent=warning}
+ finally{buttons.forEach(b=>b.disabled=false)}
+ if(records.length)render(records,mode,warning);
 };
