@@ -4,6 +4,7 @@ on:
     branches: [main]
     paths:
       - 'crawler/**'
+      - '.github/desktop-ui.mjs'
       - '.github/workflows/validate.yml'
   pull_request:
   workflow_dispatch:

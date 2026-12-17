@@ -14,6 +14,7 @@ try{
   await wait(250);
  }
  await page.goto('http://127.0.0.1:3001');
+ await page.click('#hero-btn-options-toggle');
  await page.getByText('Advanced Crawl Settings',{exact:true}).click();
  await page.getByText('Custom CSS Extraction Rules & Webhook',{exact:true}).click();
  await page.click('#btn-add-custom-rule');
