@@ -9,14 +9,18 @@ function localPage(raw,url){
  let invalid=0,prev=0,skipped=false,internal=0,external=0;
  for(const item of structured)try{const j=JSON.parse(item.textContent);if(!j||typeof j!=='object')invalid++}catch{invalid++}
  for(const h of all('h1,h2,h3')){const level=Number(h.tagName[1]);if(level>prev+1)skipped=true;prev=level}
+ const base=d.querySelector('base[href]')?.getAttribute('href');
+ let linkBase=url;
+ if(base)try{linkBase=new URL(base,url||undefined).href}catch{linkBase=null}
  for(const a of all('a[href]'))try{
-  const u=new URL(a.getAttribute('href'),url);
+  const u=new URL(a.getAttribute('href'),linkBase);
   if(u.origin===new URL(url).origin)internal++;else if(/^https?:$/.test(u.protocol))external++;
  }catch{}
  const title=d.querySelector('title')?.textContent||'';
  for(const node of all('style,script,noscript,title,template'))node.remove();
+ for(const block of all('p,div,li,section,h1,h2,h3,h4,h5,h6,br,td,th,article'))block.after(' ');
  const lang=raw.match(/<html\b[^>]*\blang\s*=\s*["']?([\w-]+)/i)?.[1];
- return {url:url||'Pasted HTML',size:new Blob([raw]).size,title,lang,meta,canonical:d.querySelector('link[rel=canonical]')?.getAttribute('href'),headings:[1,2,3].map(i=>all('h'+i).length),skipped,images:all('img').length,missing:all('img:not([alt])').length,words:(d.textContent.match(/\S+/g)||[]).length,structured:structured.length,invalid,internal:url?internal:null,external:url?external:null};
+ return {url:url||'Pasted HTML',size:new Blob([raw]).size,title,lang,meta,canonical:d.querySelector('link[rel=canonical]')?.getAttribute('href'),headings:[1,2,3].map(i=>all('h'+i).length),skipped,images:all('img').length,missing:all('img:not([alt])').length,words:(d.textContent.match(/\S+/g)||[]).length,structured:structured.length,invalid,internal:url&&linkBase?internal:null,external:url&&linkBase?external:null};
 }
 function node(parent,tag,text,cls){
  const n=document.createElement(tag);if(text!=null)n.textContent=text;if(cls)n.className=cls;parent.append(n);return n;
@@ -191,6 +195,14 @@ function render(records,mode,warning){
   showIssues(next,issues.slice(0,3),crawl);
   if(issues.length>3)action(next,'View all issues →',nav.at(-2).open);
   if(!crawl)detail(overview,good[0]);
+  if(crawl){
+   const brief=node(overview,'div',null,'brief');
+   node(brief,'h3','Pages to review');
+   for(const r of [...records].sort((a,b)=>(a.score??-1)-(b.score??-1)).slice(0,5)){
+    const link=action(brief,r.m.url,()=>{selectPage(r);nav.at(-1).open();controls.scrollIntoView()},'review-page');
+    node(link,'b',r.score==null?'Skipped':r.score+'/100',tone(r.score));
+   }
+  }
   node(overview,'p','Each applicable check counts equally. '+(crawl?'The site score averages scored pages. Skipped pages and cross-page warnings do not affect it. ':'')+'Excellent 90–100 · Good 75–89 · Needs work 50–74 · Poor 0–49.','method');
   showIssues(findings,issues,crawl);
  }else{
@@ -218,7 +230,22 @@ function render(records,mode,warning){
  }
  nav[0].open();
  action(actions,'CSV ↓',()=>saveCSV(records));
- action(actions,'Print / PDF',()=>print());
+ action(actions,'Print / PDF',()=>{
+  const paper=node(out,'div',null,'paper');
+  paper.append(overview.cloneNode(true));
+  if(crawl){
+   const table=pages.querySelector('table').cloneNode(true);
+   for(const tr of table.rows)tr.hidden=false;
+   paper.append(table);
+  }
+  if(issues.length>3){
+   node(paper,'h2','All findings');
+   showIssues(paper,issues,crawl);
+  }
+  out.classList.add('printing');
+  window.addEventListener('afterprint',()=>{out.classList.remove('printing');paper.remove()},{once:true});
+  print();
+ });
  action(actions,'Copy',async e=>{
   const b=e.currentTarget;
   try{await navigator.clipboard.writeText(['Call-a-Crawl by Webline Cloud',first.url,'Score '+(average??'Unavailable'),views.innerText,'Created by Navneet Kumar (whoisnavneet.com)'].join('\n'));b.textContent='Copied'}catch{b.textContent='Select report text'}

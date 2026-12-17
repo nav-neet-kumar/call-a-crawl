@@ -33,9 +33,19 @@ try{
     await page.click('[value=seo]');
     assert.match(await page.innerText('#report'),/Provide alt/);
     assert.match(await page.innerText('#report'),/Created by Navneet Kumar/);
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+    const downloaded=page.waitForEvent('download');
+    await page.getByRole('button',{name:'CSV ↓'}).click();
+    const file=await downloaded;
+    assert.match(readFileSync(await file.path(),'utf8'),/Pasted HTML/);
+    await page.evaluate(()=>{window.print=()=>{}});
+    await page.getByRole('button',{name:'Print / PDF'}).click();
     await page.emulateMedia({media:'print'});
+    assert.ok(await page.locator('.paper').isVisible());
+    assert.equal((await page.pdf({format:'A4'})).subarray(0,5).toString(),'%PDF-');
     assert.ok(await page.locator('#report').isVisible());
     await page.emulateMedia({media:'screen'});
+    await page.evaluate(()=>dispatchEvent(new Event('afterprint')));
    }
    if(path==='/get-started/'){
     for(const os of ['Windows','Linux','macOS']){
@@ -61,6 +71,7 @@ try{
     await page.click('[value=crawl]');
     await page.waitForSelector('.score-summary');
     assert.match(await page.innerText('.score-summary'),/2 of 3 pages analyzed/);
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
     await page.getByRole('button',{name:/^Issues/}).click();
     assert.match(await page.innerText('#report'),/duplicate title/);
     await page.getByRole('button',{name:/^Pages/}).click();
