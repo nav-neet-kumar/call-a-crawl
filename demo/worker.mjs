@@ -68,7 +68,7 @@ function page(title,body,status=200,script=''){
 <style>
 *{box-sizing:border-box}body{background:#091322;color:#edf4ff;font:16px/1.55 system-ui;margin:auto;padding:4vw;max-width:1120px}header,.row{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}header{padding-bottom:20px;border-bottom:1px solid #304057}small,label,summary,a{color:#66e4cb}h1{font-size:clamp(28px,5vw,48px);letter-spacing:-.04em;line-height:1.1;margin:32px 0 14px}p,td{color:#b8cae1}form,section,details,article{background:#101f34;padding:20px;border:1px solid #2a405e;border-radius:14px;margin:14px 0;overflow:auto}article{flex:1;min-width:145px}b{display:block;font-size:28px}form{max-width:660px}input,textarea,button,.btn{font:inherit;padding:11px 15px;border:1px solid #435977;background:#081729;color:white;border-radius:8px}input,textarea{width:100%;margin:5px 0 14px}button,.btn{display:inline-block;background:#62e2c5;color:#062431;font-weight:650;cursor:pointer;text-decoration:none}summary{cursor:pointer}table{border-collapse:collapse;width:100%;white-space:nowrap}td,th{text-align:left;padding:12px;border-bottom:1px solid #304057}progress{accent-color:#62e2c5;width:100%}section{overflow-wrap:anywhere}
 </style><header><strong>Call-a-Crawl <small> / Webline Cloud</small></strong><a href="${site}/download/">Download desktop app ↓</a></header>
-<main><h1>${title}</h1>${body}</main><script nonce="${nonce}">${script}</script></html>`,{status,headers:{'Content-Type':'text/html;charset=utf-8','Cache-Control':'private,no-store','X-Robots-Tag':'noindex,nofollow','Referrer-Policy':'no-referrer','Content-Security-Policy':`default-src 'none'; style-src 'unsafe-inline'; script-src 'nonce-${nonce}'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'`}})
+<main><h1>${title}</h1>${body}</main><script nonce="${nonce}">${script}</script></html>`,{status,headers:{'Content-Type':'text/html;charset=utf-8','Cache-Control':'private,no-store','X-Robots-Tag':'noindex,nofollow','Referrer-Policy':'same-origin','Content-Security-Policy':`default-src 'none'; style-src 'unsafe-inline'; script-src 'nonce-${nonce}'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'`}})
 }
 const form=()=>page('Request demo access',`<p>Explore a saved IsItFree audit in a read-only workspace. Each request is reviewed manually.</p>
 <a href="${demo}/">Already approved? Sign in with an email code →</a>
@@ -120,7 +120,10 @@ export default {async fetch(req,env,ctx){
   ctx.passThroughOnException()
   const response=await fetch(req)
   if(req.method!=='GET'||response.status!==200||!response.headers.get('content-type')?.includes('text/html'))return response
-  return new HTMLRewriter().on('a[href="#online"]',{element(el){
+  let added=false
+  return new HTMLRewriter().on('a[href="/get-started/"]',{element(el){
+   if(added)return
+   added=true
    el.after('<a href="/request-demo">Request demo access</a>',{html:true})
   }}).transform(response)
  }
