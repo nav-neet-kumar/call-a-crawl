@@ -190,7 +190,7 @@ summary{color:var(--text)}summary:hover{color:var(--accent)}
 .review-page:hover{background:var(--card)}
 .paper{display:none}
 @media print{
- #report.printing>div:has(>.view),#report.printing .brief{display:none!important}
+ #report.printing>div:not(.paper):has(>.view),#report.printing .brief{display:none!important}
  #report .paper{display:block}
  #report .paper table{font-size:10px}
  #report .paper td,#report .paper th{padding:5px}

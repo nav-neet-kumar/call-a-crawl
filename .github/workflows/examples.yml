@@ -1,0 +1,26 @@
+name: Refresh saved example reports
+on:
+  workflow_dispatch:
+  push:
+    paths: ['website/snapshots.mjs', '.github/workflows/examples.yml']
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --ignore-scripts
+        working-directory: crawler
+      - run: node snapshots.mjs
+        working-directory: website
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: saved-reports
+          path: website/public/reports
