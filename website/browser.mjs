@@ -47,6 +47,7 @@ try{
      await page.click('[data-host="'+host+'"]');
      await page.waitForSelector('.saved-label',{timeout:5000});
      assert.ok(await page.isVisible('.score-summary'));
+     assert.match(await page.innerText('.scope-note'),/Security issues/);
      await page.click('.scope-link');
      assert.ok(await page.isVisible('#desktop-next .shot-open'));
      assert.match(await page.innerText('.scope-note'),path==='/'?/one page/:/25 pages/);
@@ -61,7 +62,15 @@ try{
     await page.click('#scan summary');
     await page.fill('#html','<title>Demo</title><h1>Hello</h1><img>');
     await page.click('[value=seo]');
-    assert.match(await page.innerText('#report'),/Provide alt/);
+    assert.match(await page.innerText('#report'),/Missing alt text on 1 of 1/);
+    assert.match(await page.innerText('.download-offer'),/Want to fix these issues/);
+    assert.match(await page.innerText('.scope-note'),/Security issues.*mixed content.*CSRF/);
+    await page.getByRole('button',{name:/^Issues/}).click();
+    const findings=await page.innerText('.view:visible');
+    assert.match(findings,/Canonical URL missing/);
+    assert.match(findings,/Download Call-a-Crawl for fix recommendations/);
+    assert.doesNotMatch(findings,/Provide alt|Declare a canonical|Add a mobile|Summarize this page/);
+    await page.getByRole('button',{name:'Overview'}).click();
     assert.match(await page.innerText('.scope-note'),/pasted HTML/);
     assert.equal(await page.getAttribute('.desktop-help img','src'),'/screens/inventory.webp');
     assert.match(await page.innerText('#report'),/Created by Navneet Kumar/);
@@ -73,7 +82,10 @@ try{
     const downloaded=page.waitForEvent('download');
     await page.getByRole('button',{name:'CSV ↓'}).click();
     const file=await downloaded;
-    assert.match(readFileSync(await file.path(),'utf8'),/Pasted HTML/);
+    const csv=readFileSync(await file.path(),'utf8');
+    assert.match(csv,/Pasted HTML/);
+    assert.match(csv,/Canonical URL missing/);
+    assert.doesNotMatch(csv,/Provide alt|Declare a canonical/);
     await page.evaluate(()=>{window.print=()=>{}});
     await page.getByRole('button',{name:'Print / PDF'}).click();
     await page.emulateMedia({media:'print'});

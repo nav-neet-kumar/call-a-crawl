@@ -29,7 +29,7 @@ const percentage=values=>Math.round(100*values.filter(Boolean).length/values.len
 const rating=n=>n==null?'Unrated':n>=90?'Excellent':n>=75?'Good':n>=50?'Needs work':'Poor';
 const tone=n=>n==null?'neutral':n>=75?'positive':n>=50?'caution':'negative';
 const severity=['','High','Medium','Low'];
-function audit(m){
+function audit(m,mode){
  const issues=[],categories={};
  if(m.error)return {m,score:null,issues,categories};
  if(m.status){
@@ -39,29 +39,29 @@ function audit(m){
   for(const key of Object.keys(m.meta))m.meta[key]=decode(m.meta[key]);
  }
  const meta=m.meta, directives=[m.robots,meta.robots,meta.googlebot].filter(Boolean).join(', ');
- function check(group,pass,action,priority=2){
+ function check(group,pass,diagnosis,action,priority=2){
   if(pass==null)return;
   (categories[group]??=[]).push(!!pass);
-  if(!pass)issues.push({group,action,priority,url:m.url});
+  if(!pass)issues.push({group,action:mode==='crawl'?action:diagnosis,priority,url:m.url});
  }
- check('Metadata',m.title.trim(),'Write a descriptive page title.',1);
- check('Metadata',!!meta.description?.trim(),'Summarize this page in a meta description.');
- check('Metadata',!!m.canonical,'Declare a canonical URL.');
+ check('Metadata',m.title.trim(),'Page title missing.','Write a descriptive page title.',1);
+ check('Metadata',!!meta.description?.trim(),'Meta description missing.','Summarize this page in a meta description.');
+ check('Metadata',!!m.canonical,'Canonical URL missing.','Declare a canonical URL.');
  if(m.canonical&&(/^https?:/i.test(m.canonical)||/^https?:/i.test(m.url))){
   let valid=false;
   try{const u=new URL(m.canonical,/^https?:/.test(m.url)?m.url:undefined);valid=['http:','https:'].includes(u.protocol)&&!u.username&&!u.password&&!u.hash}catch{}
-  check('Metadata',valid,'Use a valid HTTP or HTTPS canonical without a fragment or credentials.',1);
+  check('Metadata',valid,'Invalid canonical URL.','Use a valid HTTP or HTTPS canonical without a fragment or credentials.',1);
  }
- check('Content',m.headings[0]===1,'Use one descriptive H1. Found '+m.headings[0]+'.',1);
- check('Content',!m.skipped,'Avoid skipping heading levels.');
- check('Content',m.images?m.missing===0:null,'Provide alt attributes for images. Missing on '+m.missing+' of '+m.images+'.');
- check('Technical',!!meta.viewport,'Add a mobile viewport.');
- check('Technical',!!m.lang,'Declare the document language.');
- check('Technical',m.status?m.url.startsWith('https:'):null,'Use HTTPS.',1);
- check('Indexing',!/noindex|\bnone\b/i.test(directives),'Confirm that blocking indexing is intentional.',1);
- check('Social',!!(meta['og:title']&&meta['og:description']),'Add an Open Graph title and description.',3);
- check('Social',!!meta['twitter:card'],'Set a Twitter card type.',3);
- check('Structured data',m.structured?!m.invalid:null,'Correct the JSON-LD syntax in '+m.invalid+' blocks.');
+ check('Content',m.headings[0]===1,m.headings[0]?'Multiple H1 headings ('+m.headings[0]+').':'H1 heading missing.','Use one descriptive H1. Found '+m.headings[0]+'.',1);
+ check('Content',!m.skipped,'Heading level skipped.','Avoid skipping heading levels.');
+ check('Content',m.images?m.missing===0:null,'Missing alt text on '+m.missing+' of '+m.images+(m.images===1?' image.':' images.'),'Provide alt attributes for images. Missing on '+m.missing+' of '+m.images+'.');
+ check('Technical',!!meta.viewport,'Mobile viewport missing.','Add a mobile viewport.');
+ check('Technical',!!m.lang,'Document language missing.','Declare the document language.');
+ check('Technical',m.status?m.url.startsWith('https:'):null,'Page served over HTTP.','Use HTTPS.',1);
+ check('Indexing',!/noindex|\bnone\b/i.test(directives),'Indexing restricted by a robots directive.','Confirm that blocking indexing is intentional.',1);
+ check('Social',!!(meta['og:title']&&meta['og:description']),'Missing Open Graph '+[!meta['og:title']&&'title',!meta['og:description']&&'description'].filter(Boolean).join(' and ')+'.','Add an Open Graph title and description.',3);
+ check('Social',!!meta['twitter:card'],'Twitter card type missing.','Set a Twitter card type.',3);
+ check('Structured data',m.structured?!m.invalid:null,'Invalid JSON-LD blocks: '+m.invalid+'.','Correct the JSON-LD syntax in '+m.invalid+' blocks.');
  const values=Object.values(categories).flat();
  return {m,score:percentage(values),issues,categories,directives,total:values.length,passed:values.filter(Boolean).length};
 }
@@ -140,7 +140,7 @@ function desktopHelp(out,records,good,issues,crawl){
  node(box,'p','Use the desktop app to check more pages, save a baseline and compare future crawls. There’s no daily scan limit on your computer.');
  const grid=node(box,'div',null,'next-grid');
  const list=node(grid,'ul');
- let preview=crawl?'graph':'audit';
+ let preview=crawl?'graph':'workspace';
  const has=group=>issues.some(issue=>issue.group===group);
  function tip(key,label,detail,image=({audit:'audit',extract:'mapper',links:'graph'})[key]){
   if(!list.children.length&&image)preview=image;
@@ -148,20 +148,36 @@ function desktopHelp(out,records,good,issues,crawl){
   node(item,'a',label).href='/docs/#'+key;
   item.append(' — '+detail);
  }
- if(records.length>good.length)
-  tip('inspect','Investigate unscored pages','Filter Results Explorer by outcome, then check the request log for errors, rate limits or robots exclusions.','network');
- if(has('Cross-page check'))
-  tip('audit','Review duplicate metadata','Export page titles and descriptions to Excel. Group matching values to see which templates need changes.');
- const missing=good.reduce((sum,r)=>sum+(r.m.missing||0),0);
- if(missing)tip('inspect','Locate missing alt text','Select Missing Alt Text Only in Website Assets to trace '+missing+' image '+(missing===1?'occurrence':'occurrences')+' back to the source pages.','inventory');
- if(has('Indexing')||has('Metadata'))
-  tip('audit','Check indexing and metadata','Run Technical SEO Audit across the site. Review affected URLs and check whether the same issue appears on related pages.');
- if(has('Social')||has('Structured data')||has('Technical')||good.some(r=>r.m.skipped||r.m.headings[0]!==1))
-  tip('extract','Compare source and rendered HTML','Open Page Extractor, then repeat with Force Chromium to see whether scripts change tags or headings.');
- if(good.length){
-  if(!list.children.length||crawl)
+ if(!crawl){
+  const missing=good[0]?.m.missing;
+  if(missing)preview='inventory';
+  else if(has('Content')||has('Structured data'))preview='mapper';
+  else if(!good.length)preview='network';
+  const feature=(title,detail)=>{
+   const item=node(list,'li');
+   node(item,'strong',title);
+   item.append(' — '+detail);
+  };
+  if(missing)feature('Asset inventory','Images with missing alt text and their source pages.');
+  if(has('Metadata')||has('Indexing'))feature('Site-wide SEO audit','Metadata and indexing issues across multiple pages.');
+  if(has('Content')||has('Structured data'))feature('Rendered pages','Content and metadata loaded by JavaScript.');
+  feature('Security checks','Mixed content and potential form protection issues.');
+  feature('Fix recommendations','Suggested changes for findings in the desktop audit.');
+ }else{
+  if(records.length>good.length)
+   tip('inspect','Investigate unscored pages','Filter Results Explorer by outcome, then check the request log for errors, rate limits or robots exclusions.','network');
+  if(has('Cross-page check'))
+   tip('audit','Review duplicate metadata','Export page titles and descriptions to Excel. Group matching values to see which templates need changes.');
+  const missing=good.reduce((sum,r)=>sum+(r.m.missing||0),0);
+  if(missing)tip('inspect','Locate missing alt text','Select Missing Alt Text Only in Website Assets to trace '+missing+' image '+(missing===1?'occurrence':'occurrences')+' back to the source pages.','inventory');
+  if(has('Indexing')||has('Metadata'))
+   tip('audit','Check indexing and metadata','Run Technical SEO Audit across the site. Review affected URLs and check whether the same issue appears on related pages.');
+  if(has('Social')||has('Structured data')||has('Technical')||good.some(r=>r.m.skipped||r.m.headings[0]!==1))
+   tip('extract','Compare source and rendered HTML','Open Page Extractor, then repeat with Force Chromium to see whether scripts change tags or headings.');
+  if(good.length){
    tip('links','Trace internal links','Open the link graph to inspect incoming links and review potential orphan pages beyond this sample.');
-  tip('workspace','Verify changes over time','Run a desktop crawl to save a baseline. After your next update, compare audits to see new, resolved and persistent issues.');
+   tip('workspace','Verify changes over time','Run a desktop crawl to save a baseline. After your next update, compare audits to see new, resolved and persistent issues.');
+  }
  }
  const example=node(grid,'figure',null,'app-shot');
  const labels={graph:'Link graph',audit:'SEO report',inventory:'Asset inventory',network:'HTTP inspector',mapper:'Domain map',workspace:'2,000-page crawl',workbooks:'Excel exports',options:'Custom limits'};
@@ -179,7 +195,7 @@ function desktopHelp(out,records,good,issues,crawl){
   img.src='/screens/'+key+'.webp';
   caption.textContent=title+' · Desktop example, v0.7.0';
  }
- for(const key of [preview,'workspace',crawl?'options':'workbooks']){
+ for(const key of [preview,preview==='workspace'?'options':'workspace',crawl?'options':'workbooks']){
   action(switcher,labels[key],()=>selectPreview(key)).dataset.key=key;
  }
  selectPreview(preview);
@@ -236,14 +252,17 @@ function render(records,mode,warning,savedAt){
  if(crawl){metric('Analyzed',good.length);metric('Skipped',records.length-good.length)}
  else {metric('Words',first.words??'–');metric(first.status?'HTTP status':'Images',first.status??first.images??'–')}
  const scope=node(out,'div',null,'scope-note');
- const scopeText=!good.length?'No pages could be scored. Check access and response details before drawing conclusions.':
+ const scopeText=(!good.length?'No pages could be scored.':
   crawl?'This report scored '+good.length+' of '+records.length+' URLs. Online crawls cover up to 25 pages and three link levels. Use desktop to explore deeper links, find potential orphan pages and compare previous crawls.':
-  'This score covers one page of '+(first.status?'source':'pasted')+' HTML. Use desktop to check for duplicate titles across pages, inspect JavaScript content and map internal links.';
+  'This score covers one page of '+(first.status?'source':'pasted')+' HTML. Site-wide duplicates and JavaScript-rendered content are outside this check.');
+ const securityText='Security issues the desktop app can flag include mixed content and POST forms with no visible CSRF token.';
  const copy=node(scope,'div');
  node(copy,'h2','What you’re missing online');
  node(copy,'p',scopeText);
+ node(copy,'p',securityText,'security-scope');
  node(copy,'a','See what desktop adds ↓','scope-link').href='#desktop-next';
  const offer=node(scope,'div',null,'download-offer');
+ if(!crawl&&issues.length)node(offer,'strong',issues.length===1?'Want to fix this issue?':'Want to fix these issues?');
  node(offer,'a','Download the free desktop app','button').href='/download/';
  node(offer,'small','No daily scan limit · Windows, Linux & macOS');
  const controls=node(out,'div',null,'report-controls');
@@ -267,7 +286,7 @@ function render(records,mode,warning,savedAt){
   const split=node(overview,'div',null,'score-grid');
   categories(split,groups);
   const next=node(split,'section');
-  node(next,'h3','What to fix first');
+  node(next,'h3',crawl?'What to fix first':'SEO findings');
   showIssues(next,issues.slice(0,3),crawl);
   if(issues.length>3)action(next,'View all issues →',nav.at(-2).open);
   if(!crawl)detail(overview,good[0]);
@@ -281,6 +300,10 @@ function render(records,mode,warning,savedAt){
   }
   node(overview,'p','Each applicable check counts equally. '+(crawl?'The site score averages scored pages. Skipped pages and cross-page warnings do not affect it. ':'')+'Excellent 90–100 · Good 75–89 · Needs work 50–74 · Poor 0–49.','method');
   showIssues(findings,issues,crawl);
+  if(!crawl&&issues.length){
+   const prompt=node(findings,'p',null,'fix-prompt');
+   node(prompt,'a','Download Call-a-Crawl for fix recommendations →').href='/download/';
+  }
  }else{
   node(overview,'p',first.error||'No results.','issue');node(findings,'p','No page was available for checks.');
  }
@@ -324,7 +347,7 @@ function render(records,mode,warning,savedAt){
  });
  action(actions,'Copy',async e=>{
   const b=e.currentTarget;
-  try{await navigator.clipboard.writeText(['Call-a-Crawl by Webline Cloud',first.url,'Score '+(average??'Unavailable'),scopeText,views.innerText,help.innerText,'Created by Navneet Kumar (whoisnavneet.com)'].join('\n'));b.textContent='Copied'}catch{b.textContent='Select report text'}
+  try{await navigator.clipboard.writeText(['Call-a-Crawl by Webline Cloud',first.url,'Score '+(average??'Unavailable'),scopeText,securityText,...(!crawl&&issues.length?['Want to fix these issues? Download Call-a-Crawl at https://crawl.webline.cloud/download/']:[]),views.innerText,help.innerText,'Created by Navneet Kumar (whoisnavneet.com)'].join('\n'));b.textContent='Copied'}catch{b.textContent='Select report text'}
  });
  const help=desktopHelp(out,records,good,issues,crawl);
  help.tabIndex=-1;
@@ -355,7 +378,7 @@ el('scan').onsubmit=async e=>{
  try{
   if(raw.trim()){
    if(mode==='crawl')throw Error('Pasted HTML supports one page. Choose Analyze SEO.');
-   records.push(audit(localPage(raw,url)));
+   records.push(audit(localPage(raw,url),mode));
   }else{
    if(!url)throw Error('Enter a public HTTPS URL or paste HTML.');
    const parsed=new URL(url);
@@ -369,7 +392,7 @@ el('scan').onsubmit=async e=>{
     const pages=mode==='crawl'?report.pages.slice(0,25):report.pages.filter(m=>new URL(m.url).pathname===parsed.pathname).slice(0,1);
     if(!pages.length)throw Error('This path is outside the saved report. Try the homepage. No scan used.');
     savedAt=report.savedAt;
-    records.push(...pages.map(audit));
+    records.push(...pages.map(page=>audit(page,mode)));
     return;
    }
    const status=await statusInfo();
@@ -380,7 +403,7 @@ el('scan').onsubmit=async e=>{
    notice.textContent='Checking the website and robots.txt…';
    do{
     const data=await post('seo',input);
-    records.push(audit(data.page));
+    records.push(audit(data.page,mode));
     el('status').textContent=data.remaining+' of 5 shared scans left · Resets at 00:00 UTC';
     el('quota-download').hidden=data.remaining!==0;
     notice.textContent=mode==='crawl'?'Processing page '+data.count+' of up to 25 · '+data.page.url:'Analyzing one page…';

@@ -36,7 +36,7 @@ def page(slug,title,desc,content,script='',hero=False):
         answer='No. Pasted HTML is analyzed locally. URL scans require a separate request to the online service.'
         content+=f'<details><summary>{question}</summary><p>{answer}</p></details>'
         schema.append({'@type':'FAQPage','mainEntity':[{'@type':'Question','name':question,'acceptedAnswer':{'@type':'Answer','text':answer}}]})
-    js=f'<script src="/{script}.js?v=104" defer></script>' if script else ''
+    js=f'<script src="/{script}.js?v=105" defer></script>' if script else ''
     intro=f'<h1>{escape(title)}</h1><p class="lead">{escape(desc)}</p>'
     if hero:
         form,rest=content.split('</form>',1)
@@ -48,11 +48,11 @@ def page(slug,title,desc,content,script='',hero=False):
     markup=f'''<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{escape(label)}</title><meta name="author" content="Navneet Kumar"><meta property="og:site_name" content="{product}"><meta name="description" content="{escape(desc)}">
-<link rel="canonical" href="{url+path}"><link rel="icon" href="/favicon.svg"><link rel="stylesheet" href="/style.css?v=104">
+<link rel="canonical" href="{url+path}"><link rel="icon" href="/favicon.svg"><link rel="stylesheet" href="/style.css?v=105">
 <meta property="og:title" content="{escape(label)}"><meta property="og:type" content="website"><meta property="og:url" content="{url+path}"><meta property="og:description" content="{escape(desc)}">
 <meta name="twitter:card" content="summary"><meta name="twitter:title" content="{escape(label)}"><meta name="twitter:description" content="{escape(desc)}">
 <script type="application/ld+json">{json.dumps({'@context':'https://schema.org','@graph':schema})}</script>
-<script src="/config.js?v=104" defer></script><script src="/common.js?v=104" defer></script>{js}</head>
+<script src="/config.js?v=105" defer></script><script src="/common.js?v=105" defer></script>{js}</head>
 <body><header><a class="brand" href="/"><b aria-hidden="true">◈</b><span>Call-a-Crawl</span><small>by Webline Cloud</small></a><nav>{nav}</nav><button id="theme" aria-label="Toggle light or dark mode">Theme</button></header>
 <main><article class="{'hero' if hero else 'content'}{(' '+layout) if layout else ''}">{content}</article></main>
 <footer><a class="footer-brand" href="https://webline.cloud/">Call-a-Crawl <small>by Webline Cloud</small></a><a href="/about/">About</a><a href="/get-started/">Get started</a><a href="/troubleshooting/">Troubleshooting</a><a href="/privacy/">Privacy</a><a href="/terms/">Terms</a><a href="/changelog/">Changelog</a><a href="/status/">Status</a><a href="mailto:info@webline.cloud">Contact</a></footer></body></html>'''
@@ -87,7 +87,7 @@ page('download','Download Call-a-Crawl','Version 0.9.2 for Windows, Linux and ma
 <p>Prefer a direct link? <a href="{release}">All ZIPs and SHA-256 checksums on GitHub</a></p><div class="resource-links"><a href="/get-started/">Installation guide →</a><a href="/troubleshooting/">Troubleshooting</a><a href="/features/">Desktop features</a></div>''')
 page('get-started','Install Call-a-Crawl','Choose your operating system for standalone installation, or skip to the Standard ZIP instructions if you already use Node.js.', '<a href="#standard">Standard ZIP instructions ↓</a>'+installation(release))
 online_guide='''<p>Choose <a href="/">Analyze SEO</a> to check one page or <a href="/crawler/">Crawl Website</a> to follow links on one HTTPS origin. For a local check, paste HTML and include the page URL to classify links.</p>
-<p>Start with <b>What to fix first</b>. Open Issues to see every finding, then Page details to inspect the underlying markup data. In a crawl, Pages also shows skipped URLs and reasons.</p>
+<p>Start with <b>SEO findings</b> for one page or <b>What to fix first</b> for a crawl. The <a href="/download/">desktop app</a> includes fix recommendations in its technical audit. Open Issues to see every finding, then Page details to inspect the underlying markup data. In a crawl, Pages also shows skipped URLs and reasons.</p>
 <details><summary>How scores work</summary><p>Each applicable check has equal weight. Ratings range from Poor (below 50) to Needs work (50–74), Good (75–89) and Excellent (90–100). A crawl averages scored pages and excludes skipped URLs. Duplicate titles and descriptions appear in Issues without changing the score. Scores describe the supplied markup and do not predict rankings. Copy the report or print it to PDF before closing the tab.</p></details>
 <details><summary>Online scan limits and saved examples</summary><p>Check <a href="/status/">service status</a> first. Saved reports for isitfree.webline.cloud, webline.cloud, whoisnavneet.com and example.com cost zero starts. Select a saved report, or enter one of these exact hosts. Other verified live starts count once, including blocked attempts. The shared limit resets at midnight UTC. Keep this tab open. Scans stop at 25 pages, depth three or midnight UTC. Each page requires a fresh robots check. Rules are interpreted conservatively. Redirects, query strings, encoded paths and non-HTTPS addresses are refused. Requests time out after 10 seconds and HTML is limited to 1 MiB per page.</p></details>'''+note
 page('docs','SEO audit and website crawler guide','Learn how to read your online SEO report, run a desktop crawl, investigate broken links and export findings with step-by-step screenshots.',guide(online_guide))

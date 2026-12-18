@@ -316,3 +316,6 @@ summary{color:var(--text)}summary:hover{color:var(--accent)}
  .scope-note{break-inside:avoid;background:none;border:1px solid #aaa}
  .download-offer{display:none}
 }
+.download-offer strong{display:block;font-size:21px;line-height:1.3;color:var(--text);margin-bottom:12px}
+.scope-note .security-scope{font-size:15px;color:var(--text)}
+.fix-prompt{margin:20px 0;font-weight:650}
