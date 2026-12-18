@@ -4,3 +4,4 @@ CREATE TABLE IF NOT EXISTS scan_cursor(digest TEXT PRIMARY KEY, ready INTEGER NO
 CREATE TABLE IF NOT EXISTS request_window(bucket TEXT PRIMARY KEY, hits INTEGER NOT NULL, expires INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS download_counts(day TEXT, edition TEXT, clicks INTEGER NOT NULL, PRIMARY KEY(day,edition));
 CREATE TABLE IF NOT EXISTS scan_logs(day TEXT, outcome TEXT, total INTEGER NOT NULL, PRIMARY KEY(day,outcome));
+CREATE TABLE IF NOT EXISTS download_button_clicks(day TEXT NOT NULL, source TEXT NOT NULL, kind TEXT NOT NULL, clicks INTEGER NOT NULL CHECK(clicks>=0), PRIMARY KEY(day,source,kind));

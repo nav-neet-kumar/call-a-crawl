@@ -4,6 +4,7 @@ import {DatabaseSync} from 'node:sqlite';
 import {readFileSync} from 'node:fs';
 import {target,routable,permitted,readBody,onRequestPost} from './functions/api/seo.js';
 import {onRequestPost as download} from './functions/api/signup.js';
+import {onRequestPost as downloadClick} from './functions/api/download-click.js';
 test('origin, protocol, literal addresses and reserved networks',()=>{
  for(const url of ['file:///etc','http://example.org','https://127.1','https://[::1]','https://0x7f000001','https://localhost','https://x.local','https://x.internal','https://user@example.org','https://example.org:444','https://example.org/%2f','https://example.org/?s=1'])assert.throws(()=>target(url));
  assert.throws(()=>target('https://a.example.org','https://example.org'));
@@ -55,4 +56,27 @@ test('SQLite quota, cursor replay, mixed DNS, bot checks and email deduplication
  assert.equal(db.prepare('SELECT count(*) AS n FROM download_interest').get().n,1);
  assert.equal(db.prepare('SELECT clicks FROM download_counts').get().clicks,2);
  db.close();
+});
+
+test('download clicks are private aggregate counts, separate from verified ZIP requests',async()=>{
+ const db=new DatabaseSync(':memory:');db.exec(readFileSync('schema.sql','utf8'));
+ const DB={prepare:sql=>({bind:(...v)=>({first:async()=>db.prepare(sql).get(...v),run:async()=>db.prepare(sql).run(...v)})})};
+ const env={DB,TURNSTILE_SECRET:'fixture'};
+ const origin='https://crawl.webline.cloud';
+ const call=(body,requestOrigin=origin)=>downloadClick({request:new Request(origin+'/api/download-click',{method:'POST',headers:{origin:requestOrigin,'content-type':'application/json'},body:JSON.stringify(body)}),env});
+ try{
+  for(const source of ['home','docs','404','download']){
+   const kind=source==='download'?'zip-button':'download-link';
+   const r=await call({source,kind});assert.equal(r.status,200);assert.deepEqual(await r.json(),{ok:true});
+  }
+  assert.equal((await call({source:'home',kind:'download-link'})).status,200);
+  assert.equal((await call({source:'home',kind:'github-release'})).status,200);
+  assert.equal((await call({source:'private/abc',kind:'download-link'})).status,400);
+  assert.equal((await call({source:'home',kind:'download-link',email:'test@example.org'})).status,400);
+  assert.equal((await call({source:'home',kind:'download-link'},'https://elsewhere.example')).status,403);
+  assert.equal(db.prepare('SELECT sum(clicks) AS n FROM download_button_clicks').get().n,6);
+  assert.equal(db.prepare("SELECT clicks FROM download_button_clicks WHERE source='home' AND kind='download-link'").get().clicks,2);
+  assert.equal(db.prepare('SELECT count(*) AS n FROM download_counts').get().n,0);
+  assert.equal(db.prepare('SELECT count(*) AS n FROM global_daily_quota').get().n,0);
+ }finally{db.close()}
 });
