@@ -44,6 +44,8 @@ jobs:
            assert.equal(report.host,host);
            assert.ok(report.pages.length>0&&report.pages.length<=50);
            for(const mode of ['seo','crawl']){
+            // Respect the production limit of five API requests per ten seconds.
+            await new Promise(resolve=>setTimeout(resolve,2300));
             const r=await fetch(origin+'/api/seo',{method:'POST',headers:{origin,'content-type':'application/json'},body:JSON.stringify({url:'https://'+host+'/',mode})});
             assert.equal(r.status,200,host);
             const result=await r.json();
