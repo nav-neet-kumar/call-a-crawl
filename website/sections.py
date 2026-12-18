@@ -1,4 +1,5 @@
 """Static site sections shared across routes."""
+from guide import shot, previews
 from html import escape
 
 def site_map():
@@ -109,5 +110,5 @@ catalog = [
 def feature_catalog():
     links=''.join(f'<a href="#{key}">{title}</a>' for key,title,_ in catalog)
     return f'<nav class="catalog-nav" aria-label="Desktop feature groups">{links}</nav>'+''.join(
-        f'<section class="catalog-group" id="{key}"><h2>{title}</h2>{feature_list(items)}</section>'
+        f'<section class="catalog-group" id="{key}"><h2>{title}</h2><div class="feature-spread"><div>{shot(previews[key])}<a href="/docs/#{key}">Read the guide →</a></div>{feature_list(items)}</div></section>'
         for key,title,items in catalog)

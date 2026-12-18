@@ -6,13 +6,13 @@ const server=createServer((req,res)=>{
  const path=new URL(req.url,'http://localhost').pathname;
  if(path==='/api/status')return res.end('{"online":false}');
  try{
-  res.setHeader('content-type',path.endsWith('.js')?'text/javascript':path.endsWith('.css')?'text/css':'text/html');
+  res.setHeader('content-type',path.endsWith('.webp')?'image/webp':path.endsWith('.js')?'text/javascript':path.endsWith('.css')?'text/css':'text/html');
   res.end(readFileSync('public'+path+(path.endsWith('/')?'index.html':'')));
  }catch{res.writeHead(404);res.end()}
 });
 await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
 const base='http://127.0.0.1:'+server.address().port;
-const browser=await chromium.launch();
+const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
 try{
  for(const width of [360,1366]){
   const page=await browser.newPage({viewport:{width,height:850}});
@@ -30,6 +30,16 @@ try{
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),path);
    await page.click('#theme');
    JSON.parse(await page.locator('script[type="application/ld+json"]').textContent());
+   if(path==='/docs/'||path==='/features/'){
+    const shots=page.locator('.app-shot img');
+    assert.equal(await shots.count(),path==='/docs/'?16:7);
+    await shots.evaluateAll(images=>Promise.all(images.map(img=>{img.loading='eager';return img.decode()})));
+    await page.locator('.shot-open').first().click();
+    await page.click('dialog button:first-of-type');
+    assert.ok(await page.isVisible('dialog .zoomed'));
+    await page.keyboard.press('Escape');
+    assert.equal(await page.isVisible('dialog'),false);
+   }
    if(path==='/'||path==='/crawler/'){
     let calls=0;
     await page.route('**/api/seo',route=>{calls++;return route.abort()});
@@ -37,6 +47,9 @@ try{
      await page.click('[data-host="'+host+'"]');
      await page.waitForSelector('.saved-label',{timeout:5000});
      assert.ok(await page.isVisible('.score-summary'));
+     await page.click('.scope-note a');
+     assert.ok(await page.isVisible('#desktop-next .shot-open'));
+     assert.match(await page.innerText('.scope-note'),path==='/'?/one page/:/50 pages/);
      assert.match(await page.innerText('.saved-label'),/No daily scan used/);
      await page.getByRole('button',{name:'New scan'}).click();
     }
@@ -49,6 +62,8 @@ try{
     await page.fill('#html','<title>Demo</title><h1>Hello</h1><img>');
     await page.click('[value=seo]');
     assert.match(await page.innerText('#report'),/Provide alt/);
+    assert.match(await page.innerText('.scope-note'),/pasted HTML/);
+    assert.equal(await page.getAttribute('.desktop-help img','src'),'/screens/assets.webp');
     assert.match(await page.innerText('#report'),/Created by Navneet Kumar/);
     assert.ok(await page.isVisible('.desktop-help a[href="/download/"]'));
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));

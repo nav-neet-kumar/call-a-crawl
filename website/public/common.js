@@ -76,3 +76,34 @@ if(el('filter'))el('filter').oninput=()=>{
  }
  el('matches').textContent=value?(n?n+' matching topics':'No matches. Try a shorter term or clear the search.'):'';
 };
+
+// Delegate clicks so screenshots in newly generated reports work too.
+document.addEventListener('click',event=>{
+ const trigger=event.target.closest('.shot-open');
+ if(!trigger)return;
+ const dialog=document.createElement('dialog');
+ dialog.className='shot-dialog';
+ const name=trigger.querySelector('img').alt;
+ dialog.setAttribute('aria-label',name);
+ const controls=document.createElement('div');
+ const title=document.createElement('strong');
+ title.textContent=name+' · v0.7.0';
+ const size=document.createElement('button'),close=document.createElement('button');
+ size.textContent='Zoom in';
+ close.textContent='Close';
+ controls.append(title,size,close);
+ const viewport=document.createElement('div');
+ viewport.className='shot-scroll';
+ const frame=trigger.querySelector('.shot-frame').cloneNode(true);
+ frame.querySelector('img').loading='eager';
+ viewport.append(frame);
+ size.onclick=()=>{
+  size.textContent=viewport.classList.toggle('zoomed')?'Fit image':'Zoom in';
+ };
+ close.onclick=()=>dialog.close();
+ dialog.onclick=e=>{if(e.target===dialog)dialog.close()};
+ dialog.onclose=()=>dialog.remove();
+ dialog.append(controls,viewport);
+ document.body.append(dialog);
+ dialog.showModal();
+});
