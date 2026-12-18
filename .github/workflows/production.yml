@@ -38,5 +38,21 @@ jobs:
           assert.equal((await fetch(origin+'/missing-call-a-crawl-page')).status,404);
           const status=JSON.parse(await get('/api/status'));
           assert.ok(status.remaining>=0&&status.remaining<=5);
-          console.log(status);
+          assert.ok(!(await get('/common.js?v=101')).includes('API and database reachable'));
+          for(const host of ['isitfree.webline.cloud','webline.cloud','whoisnavneet.com','example.com']){
+           const report=JSON.parse(await get('/reports/'+host+'.json'));
+           assert.equal(report.host,host);
+           assert.ok(report.pages.length>0&&report.pages.length<=50);
+           for(const mode of ['seo','crawl']){
+            const r=await fetch(origin+'/api/seo',{method:'POST',headers:{origin,'content-type':'application/json'},body:JSON.stringify({url:'https://'+host+'/',mode})});
+            assert.equal(r.status,200,host);
+            const result=await r.json();
+            assert.equal(result.saved,true);
+            assert.equal(result.count,mode==='seo'?1:report.pages.length);
+            console.log(host,mode,result.count,'saved');
+           }
+          }
+          const after=JSON.parse(await get('/api/status'));
+          console.log('Shared starts remaining before and after',status.remaining,after.remaining);
+          assert.equal(after.remaining,status.remaining);
           JS
