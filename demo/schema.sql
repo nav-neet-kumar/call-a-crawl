@@ -1,0 +1,1 @@
+CREATE TABLE requests(email TEXT PRIMARY KEY, name TEXT, company TEXT, purpose TEXT, submitted INTEGER DEFAULT (unixepoch())); CREATE TABLE attempts(bucket TEXT PRIMARY KEY, hits INTEGER, expires INTEGER);
