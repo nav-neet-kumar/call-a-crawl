@@ -27,6 +27,20 @@ try{
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),path);
    await page.click('#theme');
    JSON.parse(await page.locator('script[type="application/ld+json"]').textContent());
+   if(path==='/'||path==='/crawler/'){
+    let calls=0;
+    await page.route('**/api/seo',route=>{calls++;return route.abort()});
+    for(const host of ['isitfree.webline.cloud','webline.cloud','whoisnavneet.com','example.com']){
+     await page.click('[data-host="'+host+'"]');
+     await page.waitForSelector('.saved-label',{timeout:5000});
+     assert.ok(await page.isVisible('.score-summary'));
+     assert.match(await page.innerText('.saved-label'),/No daily scan used/);
+     await page.getByRole('button',{name:'New scan'}).click();
+    }
+    assert.equal(calls,0);
+    await page.unrouteAll();
+    await page.fill('#url','');
+   }
    if(path==='/'){
     await page.click('#scan summary');
     await page.fill('#html','<title>Demo</title><h1>Hello</h1><img>');

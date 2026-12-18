@@ -36,6 +36,19 @@ test('SQLite quota, cursor replay, mixed DNS, bot checks and email deduplication
  const results=await Promise.all(Array.from({length:9},()=>call()));
  assert.equal(results.filter(r=>r.status===429).length,5);
  assert.equal(pageCount,4);
+ env.ASSETS={fetch:async request=>{
+  const host=new URL(request.url).pathname.split('/').pop().slice(0,-5);
+  return Response.json({host,savedAt:new Date().toISOString(),pages:[{url:'https://'+host+'/'}]});
+ }};
+ for(const host of ['isitfree.webline.cloud','webline.cloud','whoisnavneet.com','example.com']){
+  for(const mode of ['seo','crawl']){
+   const res=await call({url:'https://'+host+'/',mode});
+   assert.equal((await res.json()).saved,true,host);
+  }
+ }
+ assert.equal(db.prepare('SELECT used FROM global_daily_quota').get().used,5);
+ for(const host of ['example.com.other.org','sub.example.com','other.webline.cloud'])assert.equal((await call({...input,url:'https://'+host})).status,429);
+ assert.equal(pageCount,4);
  assert.match((await results.find(r=>r.ok).json()).page.error,/Redirect/);
  assert.equal((await call({cursor:'forged'})).status,409);
  action='download';for(let i=0;i<2;i++)assert.ok((await call({email:'User@example.org',consent:true,edition:'Standard',token:'valid'},download)).ok);

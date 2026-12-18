@@ -130,7 +130,7 @@ function saveCSV(records){
  link.href=URL.createObjectURL(new Blob(['\uFEFF',csv],{type:'text/csv;charset=utf-8'}));
  link.download='Call-a-Crawl-report.csv';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000);
 }
-function render(records,mode,warning){
+function render(records,mode,warning,savedAt){
  const out=el('report'),good=records.filter(r=>r.score!==null),crawl=mode==='crawl';
  const average=good.length?Math.round(good.reduce((a,r)=>a+r.score,0)/good.length):null;
  const issues=good.flatMap(r=>r.issues),groups={};
@@ -152,6 +152,7 @@ function render(records,mode,warning){
  const heading=node(head,'div');
  node(heading,'small',crawl?'WEBSITE CRAWL':'SEO REPORT');
  node(heading,'h1',records[0].m.url);
+ if(savedAt)node(heading,'p','Saved report · '+new Date(savedAt).toLocaleString()+' · No daily scan used','saved-label');
  action(head,'New scan',()=>{
   document.body.classList.remove('reading');out.replaceChildren();
   el('notice').textContent='';el('html').value='';el('url').focus();window.scrollTo(0,0);
@@ -256,9 +257,20 @@ function render(records,mode,warning){
  out.tabIndex=-1;out.focus({preventScroll:true});out.scrollIntoView({block:'start'});
 }
 
+const savedHosts=new Set();
+for(const button of document.querySelectorAll('[data-host]')){
+ savedHosts.add(button.dataset.host);
+ button.onclick=()=>{
+  el('url').value='https://'+button.dataset.host+'/';
+  el('html').value='';
+  el('scan').requestSubmit(el('scan').querySelector('button[type="submit"],button[value]'));
+ };
+}
 el('scan').onsubmit=async e=>{
  e.preventDefault();
- const mode=e.submitter.value,url=el('url').value.trim(),raw=el('html').value;
+ const mode=e.submitter.value,raw=el('html').value;
+ let url=el('url').value.trim(),savedAt=null;
+ if(url&&!/^[a-z][a-z0-9+.-]*:/i.test(url))url='https://'+url;
  const notice=el('notice'),records=[];
  const buttons=el('scan').querySelectorAll('button');
  buttons.forEach(b=>b.disabled=true);
@@ -269,6 +281,20 @@ el('scan').onsubmit=async e=>{
    records.push(audit(localPage(raw,url)));
   }else{
    if(!url)throw Error('Enter a public HTTPS URL or paste HTML.');
+   const parsed=new URL(url);
+   if(savedHosts.has(parsed.hostname)){
+    if(parsed.username||parsed.password||parsed.port||!['http:','https:'].includes(parsed.protocol))throw Error('Choose a saved website without credentials or a custom port.');
+    notice.textContent='Opening saved report…';
+    const response=await fetch('/reports/'+parsed.hostname+'.json');
+    if(!response.ok)throw Error('Saved report unavailable. No scan used.');
+    const report=await response.json();
+    if(report.host!==parsed.hostname||!report.pages?.length)throw Error('Saved report unavailable. No scan used.');
+    const pages=mode==='crawl'?report.pages:report.pages.filter(m=>new URL(m.url).pathname===parsed.pathname).slice(0,1);
+    if(!pages.length)throw Error('This path is outside the saved report. Try the homepage. No scan used.');
+    savedAt=report.savedAt;
+    records.push(...pages.map(audit));
+    return;
+   }
    const status=await statusInfo();
    if(!status.online)throw Error('Live scans are paused. Paste HTML for a local report.');
    if(!status.remaining)throw Error('Daily scan limit reached. Paste HTML or try at 00:00 UTC.');
@@ -286,6 +312,8 @@ el('scan').onsubmit=async e=>{
    }while(true);
   }
  }catch(err){warning=err.message;notice.textContent=warning}
- finally{buttons.forEach(b=>b.disabled=false)}
- if(records.length)render(records,mode,warning);
+ finally{
+  buttons.forEach(b=>b.disabled=false);
+  if(records.length)render(records,mode,warning,savedAt);
+ }
 };

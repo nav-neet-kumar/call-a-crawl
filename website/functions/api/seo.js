@@ -119,6 +119,17 @@ export async function scan(request,env){
  }else{
   const u=target(input.url);
   requireThat(['seo','crawl'].includes(input.mode),'Invalid mode');
+  // Saved examples can never initiate network activity or reserve a scan.
+  if(['isitfree.webline.cloud','webline.cloud','whoisnavneet.com','example.com'].includes(u.hostname)){
+   const saved=new URL('/reports/'+u.hostname+'.json',request.url);
+   const response=await env.ASSETS.fetch(new Request(saved.href));
+   requireThat(response.ok,'Example report unavailable. No scan was used.',503);
+   const report=await response.json();
+   requireThat(report.host===u.hostname&&report.pages?.length,'Saved report unavailable',503);
+   const pages=input.mode==='crawl'?report.pages.slice(0,50):report.pages.filter(m=>new URL(m.url).pathname===u.pathname).slice(0,1);
+   requireThat(pages.length,'Page absent from the saved report. Choose the homepage. No scan was used.',404);
+   return {saved:true,savedAt:report.savedAt,pages,page:pages[0],count:pages.length,cursor:null};
+  }
   await verify(input.token,request,env,'scan');
   const day=new Date().toISOString().slice(0,10);
   const slot=await env.DB.prepare('INSERT INTO global_daily_quota(day,used) VALUES (?,1) ON CONFLICT(day) DO UPDATE SET used=used+1 WHERE used<5 RETURNING used').bind(day).first();
@@ -160,7 +171,7 @@ export async function onRequestPost({request,env,waitUntil}){
  try{
   const data=await scan(request,env);
   result=reply(data);
-  outcome=data.page.error?'skipped':data.page.status===200?'analyzed':'unavailable';
+  outcome=data.saved?null:data.page.error?'skipped':data.page.status===200?'analyzed':'unavailable';
  }catch(e){
   result=failure(e);
   if(result.status>=500||result.status===422)outcome='failed_'+result.status;

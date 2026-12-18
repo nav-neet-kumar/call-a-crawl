@@ -3,3 +3,6 @@
   Referrer-Policy: no-referrer
   X-Content-Type-Options: nosniff
   Permissions-Policy: camera=(), microphone=(), geolocation=()
+/reports/*
+  X-Robots-Tag: noindex
+  Cache-Control: public, max-age=3600
