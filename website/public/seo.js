@@ -130,6 +130,37 @@ function saveCSV(records){
  link.href=URL.createObjectURL(new Blob(['\uFEFF',csv],{type:'text/csv;charset=utf-8'}));
  link.download='Call-a-Crawl-report.csv';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000);
 }
+function desktopHelp(out,records,good,issues,crawl){
+ const box=node(out,'section',null,'desktop-help');
+ node(box,'h2','How the desktop app can help');
+ const list=node(box,'ul');
+ const has=group=>issues.some(issue=>issue.group===group);
+ function tip(key,label,detail){
+  const item=node(list,'li');
+  node(item,'a',label).href='/features/#'+key;
+  item.append(' — '+detail);
+ }
+ if(records.length>good.length)
+  tip('inspect','Investigate unscored pages','Filter Results Explorer by outcome, then check the request log for errors, rate limits or robots exclusions.');
+ if(has('Cross-page check'))
+  tip('audit','Review duplicate metadata','Export page titles and descriptions to Excel. Group matching values to see which templates need changes.');
+ const missing=good.reduce((sum,r)=>sum+(r.m.missing||0),0);
+ if(missing)tip('inspect','Locate missing alt text','Select Missing Alt Text Only in Website Assets to trace '+missing+' image '+(missing===1?'occurrence':'occurrences')+' back to the source pages.');
+ if(has('Indexing')||has('Metadata'))
+  tip('audit','Check indexing and metadata','Run Technical SEO Audit across the site. Review affected URLs and check whether the same issue appears on related pages.');
+ if(has('Social')||has('Structured data')||has('Technical')||good.some(r=>r.m.skipped||r.m.headings[0]!==1))
+  tip('extract','Compare source and rendered HTML','Open Page Extractor, then repeat with Force Chromium to see whether scripts change tags or headings.');
+ if(good.length){
+  if(!list.children.length||crawl)
+   tip('links','Trace internal links','Open the link graph to inspect incoming links and review potential orphan pages beyond this sample.');
+  tip('workspace','Verify changes over time','Run a desktop crawl to save a baseline. After your next update, compare audits to see new, resolved and persistent issues.');
+ }
+ const row=node(box,'div',null,'row');
+ node(row,'a','Download Call-a-Crawl','button').href='/download/';
+ node(row,'a','All desktop features').href='/features/';
+ return box;
+}
+
 function render(records,mode,warning,savedAt){
  const out=el('report'),good=records.filter(r=>r.score!==null),crawl=mode==='crawl';
  const average=good.length?Math.round(good.reduce((a,r)=>a+r.score,0)/good.length):null;
@@ -249,8 +280,9 @@ function render(records,mode,warning,savedAt){
  });
  action(actions,'Copy',async e=>{
   const b=e.currentTarget;
-  try{await navigator.clipboard.writeText(['Call-a-Crawl by Webline Cloud',first.url,'Score '+(average??'Unavailable'),views.innerText,'Created by Navneet Kumar (whoisnavneet.com)'].join('\n'));b.textContent='Copied'}catch{b.textContent='Select report text'}
+  try{await navigator.clipboard.writeText(['Call-a-Crawl by Webline Cloud',first.url,'Score '+(average??'Unavailable'),views.innerText,help.innerText,'Created by Navneet Kumar (whoisnavneet.com)'].join('\n'));b.textContent='Copied'}catch{b.textContent='Select report text'}
  });
+ const help=desktopHelp(out,records,good,issues,crawl);
  const credit=node(out,'p',null,'report-credit');
  node(credit,'strong','Call-a-Crawl by Webline Cloud');
  node(credit,'a','Created by Navneet Kumar (whoisnavneet.com)').href='https://whoisnavneet.com/';

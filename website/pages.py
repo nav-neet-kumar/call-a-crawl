@@ -1,4 +1,4 @@
-from sections import site_map, feature_list, features, compare, installation, troubleshooting
+from sections import site_map, feature_list, features, compare, installation, troubleshooting, catalog, feature_catalog
 from pathlib import Path
 from html import escape
 import json
@@ -21,7 +21,7 @@ def page(slug,title,desc,content,script='',hero=False):
     if slug in ('','download','crawler','tools','features'):
         schema.append({'@type':'SoftwareApplication' if slug in ('download','features') else 'WebApplication','name':product,'alternateName':'Call-a-Crawl','creator':creator,'publisher':publisher,'applicationCategory':'DeveloperApplication','operatingSystem':'Windows, Linux, macOS' if slug in ('download','features') else 'Web browser','offers':{'@type':'Offer','price':'0','priceCurrency':'USD'},'url':url+path})
     if slug in ('download','features'):
-        schema[-1].update(softwareVersion='0.9.2',downloadUrl=url+'/download/',featureList=[name for name,_ in features])
+        schema[-1].update(softwareVersion='0.9.2',downloadUrl=url+'/download/',featureList=[name for _,_,items in catalog for name,_ in items])
     if slug and slug!='404':
         schema.append({'@type':'BreadcrumbList','itemListElement':[{'@type':'ListItem','position':1,'name':'Home','item':url+'/'},{'@type':'ListItem','position':2,'name':title,'item':url+path}]})
     nav=''.join(f'<a href="/{s}/"'+(' aria-current="page"' if slug==s else '')+'>'+name+'</a>' for s,name in [('crawler','Crawler'),('tools','Tools'),('features','Features'),('docs','Docs'),('download','Download ↓')])
@@ -30,7 +30,7 @@ def page(slug,title,desc,content,script='',hero=False):
         answer='No. Pasted HTML is analyzed locally. URL scans require a separate request to the online service.'
         content+=f'<details><summary>{question}</summary><p>{answer}</p></details>'
         schema.append({'@type':'FAQPage','mainEntity':[{'@type':'Question','name':question,'acceptedAnswer':{'@type':'Answer','text':answer}}]})
-    js=f'<script src="/{script}.js?v=101" defer></script>' if script else ''
+    js=f'<script src="/{script}.js?v=102" defer></script>' if script else ''
     intro=f'<h1>{escape(title)}</h1><p class="lead">{escape(desc)}</p>'
     if hero:
         form,rest=content.split('</form>',1)
@@ -41,11 +41,11 @@ def page(slug,title,desc,content,script='',hero=False):
     markup=f'''<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{escape(label)}</title><meta name="author" content="Navneet Kumar"><meta property="og:site_name" content="{product}"><meta name="description" content="{escape(desc)}">
-<link rel="canonical" href="{url+path}"><link rel="icon" href="/favicon.svg"><link rel="stylesheet" href="/style.css?v=101">
+<link rel="canonical" href="{url+path}"><link rel="icon" href="/favicon.svg"><link rel="stylesheet" href="/style.css?v=102">
 <meta property="og:title" content="{escape(label)}"><meta property="og:type" content="website"><meta property="og:url" content="{url+path}"><meta property="og:description" content="{escape(desc)}">
 <meta name="twitter:card" content="summary"><meta name="twitter:title" content="{escape(label)}"><meta name="twitter:description" content="{escape(desc)}">
 <script type="application/ld+json">{json.dumps({'@context':'https://schema.org','@graph':schema})}</script>
-<script src="/config.js?v=101" defer></script><script src="/common.js?v=101" defer></script>{js}</head>
+<script src="/config.js?v=102" defer></script><script src="/common.js?v=102" defer></script>{js}</head>
 <body><header><a class="brand" href="/"><b aria-hidden="true">◈</b><span>Call-a-Crawl</span><small>by Webline Cloud</small></a><nav>{nav}</nav><button id="theme" aria-label="Toggle light or dark mode">Theme</button></header>
 <main><article class="{'hero' if hero else 'content'}">{content}</article></main>
 <footer><a class="footer-brand" href="https://webline.cloud/">Call-a-Crawl <small>by Webline Cloud</small></a><a href="/about/">About</a><a href="/get-started/">Get started</a><a href="/troubleshooting/">Troubleshooting</a><a href="/privacy/">Privacy</a><a href="/terms/">Terms</a><a href="/changelog/">Changelog</a><a href="/status/">Status</a><a href="mailto:info@webline.cloud">Contact</a></footer></body></html>'''
@@ -69,7 +69,7 @@ desktop='''<section class="desktop"><div><h2>Inside the desktop crawler</h2><p>R
 <details><summary>Can I check a site that uses JavaScript?</summary><p>The online checker reads the original HTML. Use the <a href="/get-started/">desktop app with Chromium</a> for rendered pages.</p></details>'''
 page('','Free SEO Checker & Website Crawler','Check titles, headings, links and indexing rules on one page, or follow internal links across up to 50 pages.',scan+desktop,'seo',True)
 page('crawler','Website Crawler','Follow internal links on one HTTPS site. Review page titles, HTTP responses and technical SEO findings as the crawl runs.',scan.replace('<button class="primary" value="seo">Analyze SEO</button><button value="crawl">Crawl Website</button>','<button class="primary" value="crawl">Crawl Website</button><button value="seo">Analyze SEO</button>')+compare()+'<p>Read the <a href="/docs/">crawl rules</a> or <a href="/troubleshooting/">diagnose a stopped scan</a>.</p>','seo',True)
-page('features','Desktop crawler features','Find duplicate pages, trace internal links and extract content with the free desktop crawler for Windows, Linux and macOS.',feature_list(features)+compare()+'<div class="row"><a class="button" href="/download/">Download the app ↓</a><a href="/get-started/">Installation guide →</a></div>')
+page('features','Desktop crawler features','Find duplicate pages, trace internal links and extract content with the free desktop crawler for Windows, Linux and macOS.',feature_catalog()+compare()+'<div class="row"><a class="button" href="/download/">Download the app ↓</a><a href="/get-started/">Installation guide →</a></div>')
 page('troubleshooting','Troubleshooting','Resolve startup errors, SQLite locks, missing Chromium, blocked URLs and online scan limits.',troubleshooting())
 page('tools','SEO browser tools','Check meta tags, robots.txt, XML sitemaps, HTTP headers and redirect chains locally in your browser.','''<div id="tabs" class="tabs"></div><div class="panel"><h2 id="tooltitle"></h2><p id="hint"></p><label for="source">Source input</label><textarea id="source" rows="9"></textarea><button id="run" class="primary">Analyze</button> <button id="clear">Clear</button><pre id="result" role="status" hidden></pre></div>''','app')
 page('download','Download Call-a-Crawl','Version 0.9.2 for Windows, Linux and macOS. Standalone includes Node.js. Standard requires Node.js 22.13 or later.',f'''<form id="download" class="panel"><label for="edition">Platform and edition</label><select id="edition">{''.join('<option value="'+e+'">'+e.replace('-Standalone',' · Standalone')+'</option>' for e in editions)}</select>

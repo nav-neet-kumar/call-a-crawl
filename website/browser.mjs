@@ -50,6 +50,7 @@ try{
     await page.click('[value=seo]');
     assert.match(await page.innerText('#report'),/Provide alt/);
     assert.match(await page.innerText('#report'),/Created by Navneet Kumar/);
+    assert.ok(await page.isVisible('.desktop-help a[href="/download/"]'));
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
     const downloaded=page.waitForEvent('download');
     await page.getByRole('button',{name:'CSV ↓'}).click();
@@ -88,6 +89,7 @@ try{
     await page.click('[value=crawl]');
     await page.waitForSelector('.score-summary');
     assert.match(await page.innerText('.score-summary'),/2 of 3 pages analyzed/);
+    assert.match(await page.innerText(".desktop-help"),/Review duplicate metadata/);
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
     await page.getByRole('button',{name:/^Issues/}).click();
     assert.match(await page.innerText('#report'),/duplicate title/);

@@ -65,3 +65,49 @@ def troubleshooting():
      ('Online scan rejects a URL or stops at a redirect','Enter the final public HTTPS URL without a query, fragment, credentials or encoded path. Online scans stay on one origin and refuse redirects. Keep the tab open. If a page cannot be fetched, paste its HTML into the local checker.'),
      ('Daily quota reached or verification timed out','Five verified scan starts are shared worldwide and reset at 00:00 UTC (05:30 IST). See <a href="/status/">current availability</a>. For a timeout, refresh and complete verification. Pasted HTML analysis uses no online starts.')]
     return '''<label for="filter">Find an error or symptom</label><input type="search" id="filter" placeholder="Try 3001, SQLite, Chromium or 403"><p id="matches" role="status"></p><div class="issues">'''+''.join(f'<details><summary>{q}</summary><p>{a}</p></details>' for q,a in issues)+'''</div><h2>Still stuck?</h2><p>Email <a href="mailto:info@webline.cloud">info@webline.cloud</a> with your OS, CPU architecture, edition, version and the exact error. Remove private URLs and personal data. Never send credentials, cookies or database files.</p>'''
+
+catalog = [
+ ('crawl','Set up and run a crawl',[
+  ('Crawl presets','Start with Quick Scan (50 pages), Standard Audit (500) or Deep Crawl (2,000). Set your own page and depth limits for a specific section.'),
+  ('Discovery and scope','Map domain URLs, discover sitemap entries or paste seed URLs. Stay on one host, follow the apex and www pair or include authorized subdomains.'),
+  ('Request controls','Set concurrency, delay, random timing variation and retries. Check the robots.txt setting before starting.'),
+  features[2],
+  ('Live progress','Track pages evaluated, speed, elapsed time and estimated time remaining. Stop and resume a crawl or open its workspace in a separate window.')]),
+ ('audit','Investigate SEO findings',[
+  features[0],
+  ('Health score and severity','Review critical, high, medium and low findings across security, crawlability, indexability, content and links.'),
+  ('Results Explorer','Filter by URL, HTTP status, crawl depth, fetch method or outcome. Inspect titles, word counts, incoming and outgoing links, redirects, fallback details and latency.'),
+  ('Audit comparison','Choose an earlier crawl to see the change in health score and separate new findings from resolved and persistent ones.')]),
+ ('links','Explore site structure',[
+  features[1],
+  ('Graph views','Switch between links, directory tree, PageRank and anomaly views. Limit the number of nodes, adjust visible edges, zoom, pan and select a page to inspect it.'),
+  ('Structural reports','Browse the hierarchy, review potential orphan pages and locate clusters of broken links.'),
+  ('Historical graph comparison','See added and removed pages and links. Compare incoming link counts and shifts in internal PageRank across two crawls.')]),
+ ('inspect','Inspect assets and requests',[
+  ('Images and alt text','Filter for missing alt attributes. Check the source page, image URL, dimensions and loading details before changing a template.'),
+  ('Assets and forms','Inventory scripts, stylesheets, documents, PDFs and interactive forms. Separate internal resources from external ones.'),
+  ('Activity and network logs','Review crawler events and inspect individual HTTP requests. Filter by resource type or status to investigate failed requests, challenges, transfer sizes and latency.')]),
+ ('extract','Extract content and data',[
+  features[3],
+  ('Page Extractor','Keep the main content or the whole page. Compare raw and cleaned HTML, copy Markdown and inspect metadata, Schema.org data, links and word counts.'),
+  ('Dynamic content','Force Chromium for a single page and wait for a CSS selector with a custom timeout. Enable extraction quality metrics in crawl options.'),
+  ('Local API','Use POST /api/scrape for page extraction and POST /api/map for URL discovery. Manage crawl sessions and retrieve results through the local API.')]),
+ ('export','Share reports and reuse data',[
+  ('Web and PDF reports','Open a standalone HTML report or generate a PDF with the health score and issue breakdown. PDF generation requires Chromium.'),
+  ('CSV, Excel and JSON','Export page metadata, audit issues and assets. Use the four-sheet Excel workbook for audit, page, asset and link data, or save a complete JSON snapshot.'),
+  ('Graph exports','Open GraphML or GEXF in graph analysis tools, or use Cytoscape JSON for interactive visualizations.'),
+  ('Network exports','Save request logs as HAR 1.2, JSON or CSV for further investigation.'),
+  ('Markdown and archives','Export a Markdown corpus with YAML front matter. Save and reopen a portable .wcrawl archive with crawl data, assets and logs.')]),
+ ('workspace','Manage and automate the workspace',[
+  features[4],
+  ('Workspace views','Switch between cards and a table, rename crawl sessions, reopen reports, delete old runs and change the interface theme.'),
+  ('Webhooks','Send a completion notification to a webhook URL. Configure and test webhook delivery in Settings.'),
+  ('SQLite tools','Browse tables, run read-only SQL, create and restore snapshots, import or export the database, clear finished crawls and reclaim unused space.'),
+  ('External databases','Test a PostgreSQL, MySQL or MariaDB connection, sync data or export SQL.'),
+  ('Host and memory settings','Set the node name, network binding and allowed hosts. Monitor uptime and memory usage and choose a RAM budget.')])
+]
+def feature_catalog():
+    links=''.join(f'<a href="#{key}">{title}</a>' for key,title,_ in catalog)
+    return f'<nav class="catalog-nav" aria-label="Desktop feature groups">{links}</nav>'+''.join(
+        f'<section class="catalog-group" id="{key}"><h2>{title}</h2>{feature_list(items)}</section>'
+        for key,title,items in catalog)
