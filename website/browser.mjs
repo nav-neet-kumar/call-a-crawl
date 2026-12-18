@@ -17,7 +17,7 @@ try{
  for(const width of [360,1366]){
   const page=await browser.newPage({viewport:{width,height:850}});
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
-  for(const path of ['/','/crawler/','/tools/','/docs/','/get-started/','/about/','/privacy/','/terms/','/status/','/download/','/changelog/','/404.html','/features/','/troubleshooting/']){
+  for(const path of ['/','/crawler/','/tools/','/docs/','/get-started/','/about/','/privacy/','/terms/','/status/','/download/','/changelog/','/404.html','/compare/','/features/','/troubleshooting/']){
    await page.goto(base+path);
    assert.equal(await page.locator('h1').count(),1);
    assert.ok((await page.title()).includes('Call-a-Crawl by Webline Cloud'));
@@ -30,6 +30,16 @@ try{
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),path);
    await page.click('#theme');
    JSON.parse(await page.locator('script[type="application/ld+json"]').textContent());
+   if(path==='/compare/'){
+    assert.equal(await page.locator('.matrix tbody tr').count(),11);
+    for(const [key,count] of [['frog',2],['fire',2],['all',3]]){
+     await page.click('[data-show="'+key+'"]');
+     assert.equal(await page.locator('.matrix tbody tr:first-child td:visible').count(),count);
+     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+    }
+    assert.equal(await page.locator('.bench meter').count(),3);
+    assert.equal(await page.locator('.comparison a[href="/download/"]').count(),2);
+   }
    if(path==='/docs/'||path==='/features/'){
     const shots=page.locator('.app-shot img');
     assert.equal(await shots.count(),path==='/docs/'?17:7);

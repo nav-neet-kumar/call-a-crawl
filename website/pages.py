@@ -1,3 +1,4 @@
+from comparison import comparison
 from guide import guide, note, screens, previews
 from sections import site_map, feature_list, features, compare, installation, troubleshooting, catalog, feature_catalog
 from pathlib import Path
@@ -25,6 +26,9 @@ def page(slug,title,desc,content,script='',hero=False):
         schema[-1].update(softwareVersion='0.9.2',downloadUrl=url+'/download/',featureList=[name for _,_,items in catalog for name,_ in items])
     if slug == 'features':
         schema[-1]['screenshot']=[url+'/screens/'+key+'.webp' for key in previews.values()]
+    if slug == 'compare':
+        schema[-1].update(dateModified='2026-12-18',publisher=publisher,author=publisher,
+                          about=[{'@type':'SoftwareApplication','name':name} for name in [product,'Screaming Frog SEO Spider','Firecrawl']])
     if slug == 'docs':
         schema.append({'@type':'TechArticle','headline':title,'description':desc,'url':url+path,
                        'image':[url+'/screens/'+key+'.webp' for key in screens], 'publisher':publisher,'author':creator})
@@ -36,7 +40,7 @@ def page(slug,title,desc,content,script='',hero=False):
         answer='No. Pasted HTML is analyzed locally. URL scans require a separate request to the online service.'
         content+=f'<details><summary>{question}</summary><p>{answer}</p></details>'
         schema.append({'@type':'FAQPage','mainEntity':[{'@type':'Question','name':question,'acceptedAnswer':{'@type':'Answer','text':answer}}]})
-    js=f'<script src="/{script}.js?v=105" defer></script>' if script else ''
+    js=f'<script src="/{script}.js?v=106" defer></script>' if script else ''
     intro=f'<h1>{escape(title)}</h1><p class="lead">{escape(desc)}</p>'
     if hero:
         form,rest=content.split('</form>',1)
@@ -44,18 +48,18 @@ def page(slug,title,desc,content,script='',hero=False):
     else:
         trail=f'<a href="/">Home</a> / {escape(title)}' if slug!='404' else ''
         content=f'<div class="trail">{trail}</div>'+intro+content
-    layout='illustrated' if slug in ('docs','features') else ''
+    layout='comparison-page' if slug=='compare' else 'illustrated' if slug in ('docs','features') else ''
     markup=f'''<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{escape(label)}</title><meta name="author" content="Navneet Kumar"><meta property="og:site_name" content="{product}"><meta name="description" content="{escape(desc)}">
-<link rel="canonical" href="{url+path}"><link rel="icon" href="/favicon.svg"><link rel="stylesheet" href="/style.css?v=105">
+<link rel="canonical" href="{url+path}"><link rel="icon" href="/favicon.svg"><link rel="stylesheet" href="/style.css?v=106">
 <meta property="og:title" content="{escape(label)}"><meta property="og:type" content="website"><meta property="og:url" content="{url+path}"><meta property="og:description" content="{escape(desc)}">
 <meta name="twitter:card" content="summary"><meta name="twitter:title" content="{escape(label)}"><meta name="twitter:description" content="{escape(desc)}">
 <script type="application/ld+json">{json.dumps({'@context':'https://schema.org','@graph':schema})}</script>
-<script src="/config.js?v=105" defer></script><script src="/common.js?v=105" defer></script>{js}</head>
+<script src="/config.js?v=106" defer></script><script src="/common.js?v=106" defer></script>{js}</head>
 <body><header><a class="brand" href="/"><b aria-hidden="true">◈</b><span>Call-a-Crawl</span><small>by Webline Cloud</small></a><nav>{nav}</nav><button id="theme" aria-label="Toggle light or dark mode">Theme</button></header>
 <main><article class="{'hero' if hero else 'content'}{(' '+layout) if layout else ''}">{content}</article></main>
-<footer><a class="footer-brand" href="https://webline.cloud/">Call-a-Crawl <small>by Webline Cloud</small></a><a href="/about/">About</a><a href="/get-started/">Get started</a><a href="/troubleshooting/">Troubleshooting</a><a href="/privacy/">Privacy</a><a href="/terms/">Terms</a><a href="/changelog/">Changelog</a><a href="/status/">Status</a><a href="mailto:info@webline.cloud">Contact</a></footer></body></html>'''
+<footer><a class="footer-brand" href="https://webline.cloud/">Call-a-Crawl <small>by Webline Cloud</small></a><a href="/about/">About</a><a href="/compare/">Compare crawlers</a><a href="/get-started/">Get started</a><a href="/troubleshooting/">Troubleshooting</a><a href="/privacy/">Privacy</a><a href="/terms/">Terms</a><a href="/changelog/">Changelog</a><a href="/status/">Status</a><a href="mailto:info@webline.cloud">Contact</a></footer></body></html>'''
     dest=root/slug/'index.html'
     if slug=='404':
         dest=root/'404.html'
@@ -74,17 +78,19 @@ scan='''<form id="scan" class="panel"><label for="url">Website URL</label><input
 <div id="report"></div>'''
 desktop='''<section id="desktop-next" class="desktop"><div><h2>Need more than 25 pages?</h2><p>Choose a 500-page or 2,000-page desktop crawl, or set your own limit. Save reports and compare fixes without a daily quota.</p><a class="button" href="/download/">Download the free desktop app</a><br><br><a href="/features/">Explore all features →</a></div>'''+feature_list([features[i] for i in [0,1,3,6]])+'''</section>
 <div class="strip"><div><strong>Call-a-Crawl for desktop</strong><p>Free for personal and commercial use. Windows, Linux and macOS.</p></div><a class="button" href="/download/">Download v0.9.2 ↓</a></div>
+<p class="compare-entry"><a href="/compare/">Call-a-Crawl vs Screaming Frog vs Firecrawl →</a> Compare free limits, pricing and desktop features.</p>
 <h2>Before you scan</h2><details><summary>How many pages can I check?</summary><p>Analyze SEO checks one page. Crawl Website follows links on the same HTTPS origin up to 25 pages. A live scan uses one of five shared starts per day. Saved reports and pasted HTML are free of quota limits.</p></details>
 <details><summary>Can I check a site that uses JavaScript?</summary><p>The online checker reads the original HTML. Use the <a href="/get-started/">desktop app with Chromium</a> for rendered pages.</p></details>'''
 page('','Free SEO Checker & Website Crawler','Check titles, headings, links and indexing rules on one page, or follow internal links across up to 25 pages.',scan+desktop,'seo',True)
-page('crawler','Website Crawler','Crawl up to 25 pages on one HTTPS site. Review page titles, HTTP responses and technical SEO findings.',scan.replace('<button class="primary" value="seo">Analyze SEO</button><button value="crawl">Crawl Website</button>','<button class="primary" value="crawl">Crawl Website</button><button value="seo">Analyze SEO</button>')+compare()+'<p>Read the <a href="/docs/">crawl rules</a> or <a href="/troubleshooting/">diagnose a stopped scan</a>.</p>','seo',True)
-page('features','Desktop crawler features','Find duplicate pages, trace internal links and extract content with the free desktop crawler for Windows, Linux and macOS.','<div class="row"><a class="button" href="/download/">Download free</a><a href="/docs/#crawl">Follow the desktop guide →</a></div>'+note+feature_catalog()+compare()+'<div class="row"><a class="button" href="/download/">Download the app ↓</a><a href="/get-started/">Installation guide →</a></div>')
+page('crawler','Website Crawler','Crawl up to 25 pages on one HTTPS site. Review page titles, HTTP responses and technical SEO findings.',scan.replace('<button class="primary" value="seo">Analyze SEO</button><button value="crawl">Crawl Website</button>','<button class="primary" value="crawl">Crawl Website</button><button value="seo">Analyze SEO</button>')+compare()+'<p><a href="/compare/">Compare desktop crawlers</a> or read the <a href="/docs/">crawl rules</a> or <a href="/troubleshooting/">diagnose a stopped scan</a>.</p>','seo',True)
+page('compare','Call-a-Crawl vs Screaming Frog vs Firecrawl','Compare free crawl limits, pricing, SEO audits and data extraction. See how Call-a-Crawl performed in a 500-page local test.',comparison(),'compare')
+page('features','Desktop crawler features','Find duplicate pages, trace internal links and extract content with the free desktop crawler for Windows, Linux and macOS.','<div class="row"><a class="button" href="/download/">Download free</a><a href="/docs/#crawl">Follow the desktop guide →</a><a href="/compare/">Compare with Screaming Frog and Firecrawl →</a></div>'+note+feature_catalog()+compare()+'<div class="row"><a class="button" href="/download/">Download the app ↓</a><a href="/get-started/">Installation guide →</a></div>')
 page('troubleshooting','Troubleshooting','Resolve startup errors, SQLite locks, missing Chromium, blocked URLs and online scan limits.',troubleshooting())
 page('tools','SEO browser tools','Check meta tags, robots.txt, XML sitemaps, HTTP headers and redirect chains locally in your browser.','''<div id="tabs" class="tabs"></div><div class="panel"><h2 id="tooltitle"></h2><p id="hint"></p><label for="source">Source input</label><textarea id="source" rows="9"></textarea><button id="run" class="primary">Analyze</button> <button id="clear">Clear</button><pre id="result" role="status" hidden></pre></div>''','app')
 page('download','Download Call-a-Crawl','Version 0.9.2 for Windows, Linux and macOS. Standalone includes Node.js. Standard requires Node.js 22.13 or later.',f'''<form id="download" class="panel"><label for="edition">Platform and edition</label><select id="edition">{''.join('<option value="'+e+'">'+e.replace('-Standalone',' · Standalone')+'</option>' for e in editions)}</select>
 <label for="email">Email (optional)</label><input id="email" type="email" maxlength="254" autocomplete="email">
 <label><input type="checkbox" id="consent"> I agree to store my email and registration date for download interest. <a href="/troubleshooting/">Troubleshooting</a><a href="/privacy/">Privacy</a></label><div id="verify"></div><p id="notice" role="status"></p><button class="primary">Download ZIP ↓</button></form>
-<p>Prefer a direct link? <a href="{release}">All ZIPs and SHA-256 checksums on GitHub</a></p><div class="resource-links"><a href="/get-started/">Installation guide →</a><a href="/troubleshooting/">Troubleshooting</a><a href="/features/">Desktop features</a></div>''')
+<p>Prefer a direct link? <a href="{release}">All ZIPs and SHA-256 checksums on GitHub</a></p><div class="resource-links"><a href="/compare/">Compare crawlers</a><a href="/get-started/">Installation guide →</a><a href="/troubleshooting/">Troubleshooting</a><a href="/features/">Desktop features</a></div>''')
 page('get-started','Install Call-a-Crawl','Choose your operating system for standalone installation, or skip to the Standard ZIP instructions if you already use Node.js.', '<a href="#standard">Standard ZIP instructions ↓</a>'+installation(release))
 online_guide='''<p>Choose <a href="/">Analyze SEO</a> to check one page or <a href="/crawler/">Crawl Website</a> to follow links on one HTTPS origin. For a local check, paste HTML and include the page URL to classify links.</p>
 <p>Start with <b>SEO findings</b> for one page or <b>What to fix first</b> for a crawl. The <a href="/download/">desktop app</a> includes fix recommendations in its technical audit. Open Issues to see every finding, then Page details to inspect the underlying markup data. In a crawl, Pages also shows skipped URLs and reasons.</p>

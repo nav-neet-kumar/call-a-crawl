@@ -204,6 +204,7 @@ function desktopHelp(out,records,good,issues,crawl){
  node(row,'a','Download Call-a-Crawl free','button').href='/download/';
  node(row,'a','Installation guide').href='/get-started/';
  node(row,'a','Explore 31 desktop features').href='/features/';
+ node(row,'a','Compare with Screaming Frog and Firecrawl').href='/compare/';
  return box;
 }
 
