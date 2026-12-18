@@ -3,8 +3,52 @@ function theme(mode){
  document.documentElement.dataset.mode=mode;
  el('theme').textContent=mode==='dark'?'☀ Light':'☾ Dark';
 }
-theme(localStorage.getItem('theme')||(matchMedia('(prefers-color-scheme:light)').matches?'light':'dark'));
-el('theme').onclick=()=>{theme(document.documentElement.dataset.mode==='dark'?'light':'dark');localStorage.setItem('theme',document.documentElement.dataset.mode)};
+const preferenceKey='cac-cookie-choice';
+function stored(key){try{return localStorage.getItem(key)}catch{return null}}
+function remember(key,value){try{localStorage.setItem(key,value)}catch{}}
+function forget(key){try{localStorage.removeItem(key)}catch{}}
+let cookieChoice=stored(preferenceKey);
+theme((cookieChoice==='accept'?stored('theme'):null)||(matchMedia('(prefers-color-scheme:light)').matches?'light':'dark'));
+el('theme').onclick=()=>{
+ theme(document.documentElement.dataset.mode==='dark'?'light':'dark');
+ if(cookieChoice==='accept')remember('theme',document.documentElement.dataset.mode);
+};
+const cookiePanel=document.createElement('section');
+cookiePanel.id='cookie-notice';
+cookiePanel.setAttribute('aria-label','Cookie preferences');
+cookiePanel.innerHTML='<h2>Cookie preferences</h2><p>Essential storage keeps this site working. Allow optional preferences, or continue without them. <a href="/privacy/">Privacy policy</a></p><div class="row"><button type="button" id="cookie-reject">Reject optional</button><button type="button" id="cookie-accept">Accept all</button></div>';
+cookiePanel.hidden=cookieChoice==='accept'||cookieChoice==='reject';
+document.body.append(cookiePanel);
+function setCookieChoice(choice){
+ cookieChoice=choice;remember(preferenceKey,choice);
+ if(choice==='reject')forget('theme');
+ else remember('theme',document.documentElement.dataset.mode);
+ cookiePanel.hidden=true;
+}
+el('cookie-reject').onclick=()=>setCookieChoice('reject');
+el('cookie-accept').onclick=()=>setCookieChoice('accept');
+const cookieSettings=document.createElement('button');
+cookieSettings.type='button';cookieSettings.className='cookie-settings';cookieSettings.textContent='Cookie settings';
+cookieSettings.onclick=()=>{cookiePanel.hidden=false;el('cookie-reject').focus()};
+document.querySelector('footer').append(cookieSettings);
+
+// Cookie-free aggregate counts, separate from verified ZIP requests.
+// Never send arbitrary URLs, identifiers or email addresses.
+const clickSources=new Set(['home','crawler','tools','features','docs','download','compare','get-started','troubleshooting','privacy','terms','about','changelog','status','case-study','faq','404']);
+const pathName=location.pathname.replace(/^\/+|\/+$/g,'')||'home';
+const clickSource=clickSources.has(pathName)?pathName:'404';
+document.addEventListener('click',event=>{
+ const a=event.target.closest('a[href]'),button=event.target.closest('#download button.primary');
+ let kind=null;
+ if(button)kind='zip-button';
+ else if(a){
+  let target;try{target=new URL(a.getAttribute('href'),location.href)}catch{return}
+  if(target.origin===location.origin&&target.pathname.replace(/\/+$/,'')==='/download')kind='download-link';
+  else if(target.origin==='https://github.com'&&target.pathname.startsWith('/whoisnavneet/call-a-crawl/releases/'))kind='github-release';
+ }
+ if(!kind)return;
+ fetch('/api/download-click',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({source:clickSource,kind}),keepalive:true}).catch(()=>{});
+},true);
 async function post(path,input){
  const r=await fetch('/api/'+path,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(input)});
  const data=await r.json();

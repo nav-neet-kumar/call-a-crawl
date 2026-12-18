@@ -6,3 +6,8 @@
 /reports/*
   X-Robots-Tag: noindex
   Cache-Control: public, max-age=3600
+
+/common.js
+  Cache-Control: no-cache
+/style.css
+  Cache-Control: no-cache

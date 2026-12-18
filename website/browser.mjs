@@ -5,10 +5,11 @@ import assert from 'node:assert/strict';
 const server=createServer((req,res)=>{
  const path=new URL(req.url,'http://localhost').pathname;
  if(path==='/api/status')return res.end('{"online":false}');
+ if(path==='/api/download-click'){res.setHeader('content-type','application/json');return res.end('{"ok":true}');}
  try{
   res.setHeader('content-type',path.endsWith('.webp')?'image/webp':path.endsWith('.js')?'text/javascript':path.endsWith('.css')?'text/css':'text/html');
   res.end(readFileSync('public'+path+(path.endsWith('/')?'index.html':'')));
- }catch{res.writeHead(404);res.end()}
+ }catch{res.writeHead(404,{'content-type':'text/html'});res.end(readFileSync('public/404.html'))}
 });
 await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
 const base='http://127.0.0.1:'+server.address().port;
@@ -30,7 +31,33 @@ try{
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),path);
    await page.click('#theme');
    JSON.parse(await page.locator('script[type="application/ld+json"]').textContent());
-   if(path==='/') assert.equal(await page.locator('article a[href="/download/"]').first().innerText(),'Download free desktop app ↓');
+   if(path==='/') {
+    assert.equal(await page.locator('article a[href="/download/"]').first().innerText(),'Download free desktop app ↓');
+    assert.ok(await page.isVisible('#cookie-notice'));
+    await page.click('#cookie-reject');
+    assert.equal(await page.evaluate(()=>localStorage.getItem('cac-cookie-choice')),'reject');
+    assert.equal(await page.evaluate(()=>localStorage.getItem('theme')),null);
+    await page.reload();
+    assert.equal(await page.isVisible('#cookie-notice'),false);
+    await page.locator('.cookie-settings').click();
+    await page.click('#cookie-accept');
+    assert.equal(await page.evaluate(()=>localStorage.getItem('cac-cookie-choice')),'accept');
+    assert.ok(await page.evaluate(()=>localStorage.getItem('theme')));
+    await page.locator('.cookie-settings').click();
+    await page.click('#cookie-reject');
+    const downloadLink=page.locator('article a[href="/download/"]').first();
+    await downloadLink.evaluate(a=>a.addEventListener('click',e=>e.preventDefault(),{once:true}));
+    const tracked=page.waitForRequest(r=>r.url().endsWith('/api/download-click'));
+    await downloadLink.click();
+    assert.deepEqual((await tracked).postDataJSON(),{source:'home',kind:'download-link'});
+   }
+   if(path==='/404.html'){
+    assert.ok(await page.locator('.error-number').isVisible());
+    const missing=await page.goto(base+'/missing-call-a-crawl-page');
+    assert.equal(missing.status(),404);
+    assert.ok(await page.locator('.error-number').isVisible());
+    assert.equal(await page.getAttribute('meta[name=robots]','content'),'noindex');
+   }
    if(path==='/docs/') assert.ok(await page.locator('#api').innerText().then(t=>t.includes('targetId')&&t.includes('MCP')));
    if(path==='/features/') assert.ok(await page.locator('#comparison-automation').isVisible());
    if(path==='/case-study/') assert.ok(await page.locator('a[href="/reports/isitfree.webline.cloud.json"]').isVisible());
@@ -59,6 +86,7 @@ try{
     let calls=0;
     await page.route('**/api/seo',route=>{calls++;return route.abort()});
     for(const host of ['isitfree.webline.cloud','webline.cloud','whoisnavneet.com','example.com']){
+     if(!await page.locator('.examples').evaluate(el=>el.open))await page.click('.examples summary');
      await page.click('[data-host="'+host+'"]');
      await page.waitForSelector('.saved-label',{timeout:5000});
      assert.ok(await page.isVisible('.score-summary'));
@@ -74,7 +102,7 @@ try{
     await page.fill('#url','');
    }
    if(path==='/'){
-    await page.click('#scan summary');
+    await page.click('#scan details:not(.examples) summary');
     await page.fill('#html','<title>Demo</title><h1>Hello</h1><img>');
     await page.click('[value=seo]');
     assert.match(await page.innerText('#report'),/Missing alt text on 1 of 1/);

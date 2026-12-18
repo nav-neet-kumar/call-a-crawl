@@ -26,6 +26,9 @@ try{
  const db=await mf.getD1Database('DB');
  await db.exec(readFileSync('schema.sql','utf8'));
  const post=async body=>mf.dispatchFetch(origin+'/api/seo',{method:'POST',headers:{origin,'content-type':'application/json'},body:JSON.stringify(body)});
+ const click=await mf.dispatchFetch(origin+'/api/download-click',{method:'POST',headers:{origin,'content-type':'application/json'},body:JSON.stringify({source:'home',kind:'download-link'})});
+ assert.equal(click.status,200);assert.deepEqual(await click.json(),{ok:true});
+ assert.equal((await db.prepare('SELECT clicks FROM download_button_clicks').first()).clicks,1);
  const start={url:'https://example.org/',mode:'crawl',token:'test'};
  let res=await post(start);
  for(let i=1;i<=25;i++){
