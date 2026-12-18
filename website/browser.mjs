@@ -21,7 +21,10 @@ try{
    await page.goto(base+path);
    assert.equal(await page.locator('h1').count(),1);
    assert.ok((await page.title()).includes('Call-a-Crawl by Webline Cloud'));
-   assert.doesNotMatch(await page.innerText('body'),/Navneet Kumar|whoisnavneet\.com/i);
+   // The portfolio domain is a requested sample, never a visible creator byline.
+   assert.doesNotMatch(await page.innerText('body'),/Navneet Kumar|Created by/i);
+   assert.doesNotMatch(await page.innerText('footer'),/whoisnavneet\.com/i);
+   assert.equal(await page.locator('a[href*="whoisnavneet.com"]').count(),0);
    assert.equal(await page.getAttribute('meta[name=author]','content'),'Navneet Kumar');
    assert.ok(await page.evaluate(()=>document.querySelector('.brand small').getBoundingClientRect().top >= document.querySelector('.brand span').getBoundingClientRect().bottom-1));
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),path);
