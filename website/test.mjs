@@ -38,12 +38,12 @@ test('SQLite quota, cursor replay, mixed DNS, bot checks and email deduplication
  assert.equal(pageCount,4);
  env.ASSETS={fetch:async request=>{
   const host=new URL(request.url).pathname.split('/').pop().slice(0,-5);
-  return Response.json({host,savedAt:new Date().toISOString(),pages:[{url:'https://'+host+'/'}]});
+  return Response.json({host,savedAt:new Date().toISOString(),pages:Array.from({length:30},(_,i)=>({url:'https://'+host+'/'+(i||'')}))});
  }};
  for(const host of ['isitfree.webline.cloud','webline.cloud','whoisnavneet.com','example.com']){
   for(const mode of ['seo','crawl']){
    const res=await call({url:'https://'+host+'/',mode});
-   assert.equal((await res.json()).saved,true,host);
+   const report=await res.json();assert.equal(report.saved,true,host);assert.equal(report.pages.length,mode==='seo'?1:25);
   }
  }
  assert.equal(db.prepare('SELECT used FROM global_daily_quota').get().used,5);

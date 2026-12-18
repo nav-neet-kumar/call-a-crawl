@@ -22,7 +22,7 @@ async function snapshot(host){
  }
  let robots=await rules();
  const pages=[],queue=[['/',0]];
- for(let i=0;i<queue.length&&i<50;i++){
+ for(let i=0;i<queue.length&&i<25;i++){
   const [path,depth]=queue[i];
   if(!permitted(robots,path))continue;
   await wait(2100);
@@ -51,7 +51,7 @@ async function snapshot(host){
     const link=new URL($(e).attr('href'),url);
     if(link.origin!==origin){if(/^https?:$/.test(link.protocol))external++;return}
     internal++;
-    if($('base[href]').length||depth>=3||queue.length>=50)return;
+    if($('base[href]').length||depth>=3||queue.length>=25)return;
     link.hash='';
     const p=target(link.href,origin).pathname;
     if(/\.[a-z0-9]{2,5}$/i.test(p)&&!p.endsWith('.html'))return;

@@ -237,6 +237,7 @@ summary{color:var(--text)}summary:hover{color:var(--accent)}
 .gallery{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
 .gallery>:only-child,.gallery.crawl>:first-child,.gallery.settings>:first-child{grid-column:1/-1}
 .gallery.export{grid-template-columns:repeat(3,minmax(0,1fr))}
+.gallery.crawl>:nth-child(2){grid-column:1/-1}
 .gallery.crawl>:last-child{grid-column:1/-1;max-width:440px}
 .feature-spread{grid-template-columns:minmax(0,4fr) minmax(0,5fr);gap:38px}
 .feature-spread .features{font-size:15px}
@@ -249,7 +250,7 @@ summary{color:var(--text)}summary:hover{color:var(--accent)}
 .shot-open{display:block;cursor:zoom-in;padding:0;overflow:hidden;width:100%;border-radius:8px}
 .shot-frame{display:block;overflow:hidden}
 .shot-frame img{display:block;width:100%;height:auto}
-.shot-frame img:is([src$="/overview.webp"],[src$="/graph.webp"],[src$="/assets.webp"],[src$="/mapper.webp"],[src$="/hosts.webp"],[src$="/memory.webp"],[src$="/connector.webp"],[src$="/schedule.webp"]){width:116%;margin-left:-16%;max-width:none}
+.shot-frame img:is([src$="/overview.webp"],[src$="/graph.webp"],[src$="/assets.webp"],[src$="/inventory.webp"],[src$="/mapper.webp"],[src$="/hosts.webp"],[src$="/memory.webp"],[src$="/connector.webp"],[src$="/schedule.webp"]){width:116%;margin-left:-16%;max-width:none}
 .shot-dialog{padding:0;background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:10px;width:min(95vw,1500px);max-width:95vw}
 .shot-dialog::backdrop{background:#061114d9}
 .shot-dialog>div:first-child{display:flex;align-items:center;gap:10px;padding:12px;font-size:14px}
@@ -287,4 +288,31 @@ summary{color:var(--text)}summary:hover{color:var(--accent)}
  .illustrated .shot-open{display:block!important}
  .feature-spread>div{position:static}
  .app-shot{break-inside:avoid}
+}
+
+/* Report coverage and desktop download */
+.scan-limits{font-size:14px;margin:12px 0 0}
+#quota-download{border-left:4px solid var(--accent);padding-left:16px;margin:18px 0}
+#quota-download p{margin-bottom:12px}
+.scope-note{background:color-mix(in srgb,var(--accent) 8%,var(--card));border:1px solid color-mix(in srgb,var(--accent) 45%,var(--line));border-left:5px solid var(--accent);padding:clamp(16px,2.3vw,28px);border-radius:9px;gap:26px;margin:22px 0 28px}
+#report .scope-note h2,#report .desktop-help h2{color:var(--text);font-size:clamp(23px,2.25vw,32px);font-weight:740;letter-spacing:-.035em;margin:0}
+.scope-note p{font-size:16px;line-height:1.5;margin:6px 0 10px}
+.scope-note .scope-link{display:inline-block;font-size:clamp(18px,1.6vw,22px);font-weight:750;text-decoration-thickness:2px}
+.download-offer{flex:0 0 310px;text-align:center}
+.download-offer .button,.desktop-help .button{font-size:17px;line-height:1.35;padding:16px 18px;font-weight:750}
+.download-offer small{display:block;margin-top:8px}
+.preview-picker{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.preview-picker button{font-size:13px;padding:7px 9px}
+.next-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.next-grid .shot-frame{max-height:380px}
+.next-grid .shot-frame img[src$="/workbooks.webp"]{width:auto;max-width:100%;max-height:380px;margin:auto}
+@media(max-width:800px){
+ .scope-note{flex-direction:column;gap:16px;align-items:stretch}
+ .download-offer{flex:auto}
+ .download-offer .button{width:100%}
+ .next-grid{grid-template-columns:minmax(0,1fr)}
+}
+@media print{
+ .scope-note{break-inside:avoid;background:none;border:1px solid #aaa}
+ .download-offer{display:none}
 }

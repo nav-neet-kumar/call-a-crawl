@@ -116,6 +116,7 @@ export async function scan(request,env){
   const row=await env.DB.prepare('DELETE FROM scan_cursor WHERE digest=? AND ready<=? AND expires>? RETURNING ready').bind(await digest(input.cursor),Date.now(),Date.now()).first();
   requireThat(row,'Expired or already used scan step',409);
   state=JSON.parse(input.cursor);
+  state.limit=Math.min(state.limit,25); // Also cap cursors issued before the limit changed.
  }else{
   const u=target(input.url);
   requireThat(['seo','crawl'].includes(input.mode),'Invalid mode');
@@ -126,7 +127,7 @@ export async function scan(request,env){
    requireThat(response.ok,'Example report unavailable. No scan was used.',503);
    const report=await response.json();
    requireThat(report.host===u.hostname&&report.pages?.length,'Saved report unavailable',503);
-   const pages=input.mode==='crawl'?report.pages.slice(0,50):report.pages.filter(m=>new URL(m.url).pathname===u.pathname).slice(0,1);
+   const pages=input.mode==='crawl'?report.pages.slice(0,25):report.pages.filter(m=>new URL(m.url).pathname===u.pathname).slice(0,1);
    requireThat(pages.length,'Page absent from the saved report. Choose the homepage. No scan was used.',404);
    return {saved:true,savedAt:report.savedAt,pages,page:pages[0],count:pages.length,cursor:null};
   }
@@ -135,7 +136,7 @@ export async function scan(request,env){
   const slot=await env.DB.prepare('INSERT INTO global_daily_quota(day,used) VALUES (?,1) ON CONFLICT(day) DO UPDATE SET used=used+1 WHERE used<5 RETURNING used').bind(day).first();
   requireThat(slot,'All five daily scans have been used. Try again at 00:00 UTC.',429);
   await env.DB.prepare('DELETE FROM scan_cursor WHERE expires<=?').bind(Date.now()).run();
-  state={origin:u.origin,queue:[[u.pathname,0]],index:0,limit:input.mode==='seo'?1:50,remaining:5-slot.used,nonce:crypto.randomUUID(),day};
+  state={origin:u.origin,queue:[[u.pathname,0]],index:0,limit:input.mode==='seo'?1:25,remaining:5-slot.used,nonce:crypto.randomUUID(),day};
  }
  requireThat(state.index<state.limit&&state.day===new Date().toISOString().slice(0,10),'Scan ended',409);
  const [path,depth]=state.queue[state.index++];

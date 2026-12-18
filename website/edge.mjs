@@ -28,7 +28,7 @@ try{
  const post=async body=>mf.dispatchFetch(origin+'/api/seo',{method:'POST',headers:{origin,'content-type':'application/json'},body:JSON.stringify(body)});
  const start={url:'https://example.org/',mode:'crawl',token:'test'};
  let res=await post(start);
- for(let i=1;i<=50;i++){
+ for(let i=1;i<=25;i++){
   const data=await res.json();
   assert.equal(res.status,200,JSON.stringify(data).slice(0,200));
   assert.equal(data.count,i);
@@ -39,15 +39,15 @@ try{
    assert.equal(data.page.invalid,0);
    assert.equal(data.page.external,1);
   }
-  if(i===50){assert.equal(data.cursor,null);break}
+  if(i===25){assert.equal(data.cursor,null);break}
   assert.ok(data.cursor);
   res=await post({cursor:data.cursor});
   if(i===1)assert.equal((await post({cursor:data.cursor})).status,409);
  }
- assert.equal(seen.filter(u=>!u.endsWith('robots.txt')).length,49);
+ assert.equal(seen.filter(u=>!u.endsWith('robots.txt')).length,24);
  assert.ok(seen.every(u=>new URL(u).hostname==='example.org'&&!u.endsWith('/private')));
  const seo=await (await post({...start,mode:'seo'})).json();
  assert.equal(seo.cursor,null);
  assert.equal(seo.remaining,3);
- console.log('50 steps, 1 robots refusal, 49 page fetches, same origin, replay denied, SEO stopped at one page');
+ console.log('25 steps, 1 robots refusal, 24 page fetches, same origin, replay denied, SEO stopped at one page');
 }finally{await mf.dispose()}

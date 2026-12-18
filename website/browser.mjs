@@ -32,7 +32,7 @@ try{
    JSON.parse(await page.locator('script[type="application/ld+json"]').textContent());
    if(path==='/docs/'||path==='/features/'){
     const shots=page.locator('.app-shot img');
-    assert.equal(await shots.count(),path==='/docs/'?16:7);
+    assert.equal(await shots.count(),path==='/docs/'?17:7);
     await shots.evaluateAll(images=>Promise.all(images.map(img=>{img.loading='eager';return img.decode()})));
     await page.locator('.shot-open').first().click();
     await page.click('dialog button:first-of-type');
@@ -47,9 +47,9 @@ try{
      await page.click('[data-host="'+host+'"]');
      await page.waitForSelector('.saved-label',{timeout:5000});
      assert.ok(await page.isVisible('.score-summary'));
-     await page.click('.scope-note a');
+     await page.click('.scope-link');
      assert.ok(await page.isVisible('#desktop-next .shot-open'));
-     assert.match(await page.innerText('.scope-note'),path==='/'?/one page/:/50 pages/);
+     assert.match(await page.innerText('.scope-note'),path==='/'?/one page/:/25 pages/);
      assert.match(await page.innerText('.saved-label'),/No daily scan used/);
      await page.getByRole('button',{name:'New scan'}).click();
     }
@@ -63,8 +63,11 @@ try{
     await page.click('[value=seo]');
     assert.match(await page.innerText('#report'),/Provide alt/);
     assert.match(await page.innerText('.scope-note'),/pasted HTML/);
-    assert.equal(await page.getAttribute('.desktop-help img','src'),'/screens/assets.webp');
+    assert.equal(await page.getAttribute('.desktop-help img','src'),'/screens/inventory.webp');
     assert.match(await page.innerText('#report'),/Created by Navneet Kumar/);
+    assert.equal(await page.getAttribute('.download-offer a','href'),'/download/');
+    await page.getByRole('button',{name:'2,000-page crawl'}).click();
+    assert.equal(await page.getAttribute('.desktop-help img','src'),'/screens/workspace.webp');
     assert.ok(await page.isVisible('.desktop-help a[href="/download/"]'));
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
     const downloaded=page.waitForEvent('download');

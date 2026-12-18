@@ -32,7 +32,9 @@ async function statusInfo(){
  if(!r.ok)throw Error('Status unavailable');
  return r.json();
 }
-if(el('status'))statusInfo().then(s=>el('status').textContent=(s.online?s.remaining+' of 5 shared scans left · Resets at 00:00 UTC':'Live scans paused. Browser tools and HTML reports are available.')).catch(()=>el('status').textContent='Service status unavailable.');
+if(el('status'))statusInfo().then(s=>{
+ if(el('quota-download'))el('quota-download').hidden=!(s.online&&s.remaining===0);
+ el('status').textContent=(s.online?s.remaining+' of 5 shared scans left · Resets at 00:00 UTC':'Live scans paused. Browser tools and HTML reports are available.');}).catch(()=>el('status').textContent='Service status unavailable.');
 if(el('download'))el('download').onsubmit=async e=>{
  e.preventDefault();
  const email=el('email').value.trim(),consent=el('consent').checked,edition=el('edition').value;

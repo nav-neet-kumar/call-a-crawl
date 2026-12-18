@@ -27,7 +27,7 @@ def feature_list(items):
     return '<dl class="features">'+''.join(f'<dt>{name}</dt><dd>{info}</dd>' for name,info in items)+'</dl>'
 
 def compare():
-    rows=[('Page limit','1 for SEO, up to 50 per crawl','Set in crawl configuration'),('Daily starts','5 shared worldwide','No online quota'),('Website scope','One HTTPS origin','Configurable subdomains'),('Rendering','Source HTML','HTML and optional Chromium'),('History','Current tab','Local SQLite'),('Exports','Copy or print to PDF','CSV, XLSX, JSON, PDF, GraphML, HAR')]
+    rows=[('Page limit','1 for SEO, up to 25 per crawl','Set in crawl configuration'),('Daily starts','5 shared worldwide','No online quota'),('Website scope','One HTTPS origin','Configurable subdomains'),('Rendering','Source HTML','HTML and optional Chromium'),('History','Current tab','Local SQLite'),('Exports','Copy or print to PDF','CSV, XLSX, JSON, PDF, GraphML, HAR')]
     return '<table><caption>Online checker and desktop app</caption><thead><tr><th>Capability</th><th>Online</th><th>Desktop</th></tr></thead><tbody>'+''.join(f'<tr><th scope="row">{k}</th><td>{a}</td><td>{b}</td></tr>' for k,a,b in rows)+'</tbody></table>'
 
 def cmd(s):

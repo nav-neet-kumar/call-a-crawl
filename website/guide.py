@@ -8,7 +8,8 @@ screens = {
  'workspace': (516,337,'A completed 2,000-page crawl with shortcuts to results, graph and audit'),
  'audit': (1892,973,'An exported IsItFree audit with a health score and findings by URL'),
  'graph': (1900,953,'Internal Link Graph with page status colors and density controls'),
- 'assets': (1901,951,'Website Assets showing image URLs, source pages and missing alt text'),
+ 'limits': (1577,222,'Desktop controls for page count, depth, concurrency and request delay'),
+ 'inventory': (1906,952,'Website Assets showing image URLs, source pages and missing alt text'),
  'network': (1562,750,'HTTP Inspector with status codes, request URLs and latency'),
  'mapper': (1912,933,'Advanced Tools with a list of URLs discovered by Domain Mapper'),
  'export': (405,497,'Export Report menu for CSV, Excel, JSON, PDF and HTML'),
@@ -20,7 +21,7 @@ screens = {
  'hosts': (1917,945,'Network and host policies for the local server'),
  'memory': (1917,972,'Session memory usage and configurable RAM budgets'),
 }
-previews = dict(crawl='overview',audit='audit',links='graph',inspect='assets',
+previews = dict(crawl='overview',audit='audit',links='graph',inspect='inventory',
                 extract='mapper',export='export',workspace='schedule')
 note = '<p class="version-note">Screenshots show desktop v0.7.0. Instructions follow v0.9.2. Some labels and layouts have changed. Select an image to enlarge it.</p>'
 
@@ -35,13 +36,13 @@ def guide(online):
 <li><a href="/download/">Download the app</a> and follow the <a href="/get-started/">installation guide</a> for your operating system. Open <b>Overview</b> and enter the same URL you checked online. The desktop app starts a new crawl. It does not import your browser report.</li>
 <li>Choose <b>Quick Scan</b> for up to 50 pages. Open <b>Crawl Options</b> to check the host, maximum depth and request delay. Start with one host you have permission to crawl and keep <b>Respect robots.txt</b> enabled.</li>
 <li>Select <b>Start Crawl</b>. Watch the evaluated page count, then choose <b>Open Workspace</b>. Filter Results Explorer by outcome before treating skipped pages as missing content.</li>
-</ol><p>For a larger site, choose Standard Audit (500) or Deep Crawl (2,000), or set a custom page limit. A limit is a ceiling. Discovery may stop earlier if no more pages are reachable.</p>''',['overview','workspace']),
+</ol><p>For a larger site, choose Standard Audit (500) or Deep Crawl (2,000), or set a custom page limit. A limit is a ceiling. Discovery may stop earlier if no more pages are reachable.</p>''',['overview','limits','workspace']),
       ('audit','Investigate a low score','''<p>In <b>Crawl workspace → Technical SEO Audit</b>, filter by severity and category. Open an affected URL and read the evidence before making a change. For repeated title issues, export the page inventory and group rows by title to identify a shared template.</p>
 <p>For example, the IsItFree report below shows successful HTTP responses alongside heading and title findings. A page can load successfully and still need work. The desktop audit uses different checks from the online score. Compare desktop runs with the same settings.</p>''',['audit']),
       ('links','Find pages with few incoming links','''<p>Open <b>Internal Link Graph</b>. Select a page, then inspect incoming links. Switch to Directory Tree for the URL hierarchy or PageRank for relative importance within this crawl.</p>
 <p>Open <b>Orphan Pages</b> and verify candidates against your sitemap or seed URLs. A depth limit can hide a linking page. Repeat with broader coverage before changing navigation. Use <b>Broken Clusters</b> to look for shared broken destinations.</p>''',['graph']),
       ('inspect','Trace images and failed requests','''<p>In <b>Website Assets</b>, choose Images and <b>Missing Alt Text Only</b>. Open the source page, check the image in context and update its template. Describe meaningful images. Use an empty alt attribute for purely decorative images.</p>
-<p>For a URL that could not be scored, open <b>Activity &amp; Network Logs</b>. Filter by status and compare the request URL, response and latency. For rate limits, lower concurrency and increase the delay. Respect access restrictions. Remove sensitive request data before sharing logs.</p>''',['assets','network']),
+<p>For a URL that could not be scored, open <b>Activity &amp; Network Logs</b>. Filter by status and compare the request URL, response and latency. For rate limits, lower concurrency and increase the delay. Respect access restrictions. Remove sensitive request data before sharing logs.</p>''',['inventory','network']),
       ('extract','Check a JavaScript page or extract fields','''<p>Open <b>Advanced Tools</b>, enter a URL and select <b>Extract Page</b>. Review the raw HTML and metadata. If content appears only in a browser, install Chromium using the <a href="/get-started/">setup guide</a>, enable <b>Force Chromium</b>, set a wait selector such as <code>main h1</code> and extract again.</p>
 <p>Choose <b>Map Domain URLs</b> for a URL list. For repeated fields, go to <b>Overview → Crawl Options → Advanced Crawl Settings</b>, add an extraction rule and try a selector such as <code>article h1</code>. Test it on a small set of seed URLs before increasing the page limit.</p>''',['mapper','options']),
       ('export','Choose an export','''<p>Open a saved crawl and select <b>Export Report</b>. Choose PDF for a summary, HTML for an interactive report or CSV for a page list. PDF generation needs Chromium.</p>

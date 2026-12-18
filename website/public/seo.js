@@ -131,10 +131,13 @@ function saveCSV(records){
  link.download='Call-a-Crawl-report.csv';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000);
 }
 function desktopHelp(out,records,good,issues,crawl){
+ const landing=document.querySelector('.desktop');
+ if(landing)landing.removeAttribute('id');
  const box=node(out,'section',null,'desktop-help');
  box.id='desktop-next';
  node(box,'small','DESKTOP WORKFLOW','eyebrow');
- node(box,'h2','How the desktop app can help');
+ node(box,'h2',crawl?'Go beyond the 25-page crawl':'Go from one page to a site audit');
+ node(box,'p','Use the desktop app to check more pages, save a baseline and compare future crawls. There’s no daily scan limit on your computer.');
  const grid=node(box,'div',null,'next-grid');
  const list=node(grid,'ul');
  let preview=crawl?'graph':'audit';
@@ -150,7 +153,7 @@ function desktopHelp(out,records,good,issues,crawl){
  if(has('Cross-page check'))
   tip('audit','Review duplicate metadata','Export page titles and descriptions to Excel. Group matching values to see which templates need changes.');
  const missing=good.reduce((sum,r)=>sum+(r.m.missing||0),0);
- if(missing)tip('inspect','Locate missing alt text','Select Missing Alt Text Only in Website Assets to trace '+missing+' image '+(missing===1?'occurrence':'occurrences')+' back to the source pages.','assets');
+ if(missing)tip('inspect','Locate missing alt text','Select Missing Alt Text Only in Website Assets to trace '+missing+' image '+(missing===1?'occurrence':'occurrences')+' back to the source pages.','inventory');
  if(has('Indexing')||has('Metadata'))
   tip('audit','Check indexing and metadata','Run Technical SEO Audit across the site. Review affected URLs and check whether the same issue appears on related pages.');
  if(has('Social')||has('Structured data')||has('Technical')||good.some(r=>r.m.skipped||r.m.headings[0]!==1))
@@ -161,16 +164,26 @@ function desktopHelp(out,records,good,issues,crawl){
   tip('workspace','Verify changes over time','Run a desktop crawl to save a baseline. After your next update, compare audits to see new, resolved and persistent issues.');
  }
  const example=node(grid,'figure',null,'app-shot');
- const title=({graph:'Internal Link Graph',audit:'Site audit report',assets:'Website Assets',network:'HTTP Inspector',mapper:'Advanced Tools'})[preview];
+ const labels={graph:'Link graph',audit:'SEO report',inventory:'Asset inventory',network:'HTTP inspector',mapper:'Domain map',workspace:'2,000-page crawl',workbooks:'Excel exports',options:'Custom limits'};
+ const switcher=node(example,'div',null,'preview-picker');
  const open=node(example,'button',null,'shot-open');
  open.type='button';
- open.setAttribute('aria-label','Enlarge desktop example of '+title);
  const img=node(node(open,'span',null,'shot-frame'),'img');
- img.alt=title;
- img.src='/screens/'+preview+'.webp';
  img.loading='lazy';
- node(example,'figcaption',title+' · Desktop example, v0.7.0');
- node(box,'p','Run a fresh crawl on Windows, Linux or macOS. Choose a 500-page or 2,000-page preset, or set your own limit. Local scans use none of the five shared daily starts.');
+ const caption=node(example,'figcaption');
+ function selectPreview(key){
+  const title=labels[key];
+  for(const button of switcher.children)button.setAttribute('aria-pressed',String(button.dataset.key===key));
+  open.setAttribute('aria-label','Enlarge desktop example of '+title);
+  img.alt=title;
+  img.src='/screens/'+key+'.webp';
+  caption.textContent=title+' · Desktop example, v0.7.0';
+ }
+ for(const key of [preview,'workspace',crawl?'options':'workbooks']){
+  action(switcher,labels[key],()=>selectPreview(key)).dataset.key=key;
+ }
+ selectPreview(preview);
+ node(box,'p','Start a new crawl with the same URL on Windows, Linux or macOS. Choose 500 pages, 2,000 pages or a custom limit.');
  const row=node(box,'div',null,'row');
  node(row,'a','Download Call-a-Crawl free','button').href='/download/';
  node(row,'a','Installation guide').href='/get-started/';
@@ -204,6 +217,8 @@ function render(records,mode,warning,savedAt){
  action(head,'New scan',()=>{
   if(location.hash==='#desktop-next')history.replaceState(null,'',location.pathname+location.search);
   document.body.classList.remove('reading');out.replaceChildren();
+  const landing=document.querySelector('.desktop');
+  if(landing)landing.id='desktop-next';
   el('notice').textContent='';el('html').value='';el('url').focus();window.scrollTo(0,0);
  },'primary');
  if(warning)node(out,'p','Partial results · '+warning,'issue');
@@ -222,10 +237,15 @@ function render(records,mode,warning,savedAt){
  else {metric('Words',first.words??'–');metric(first.status?'HTTP status':'Images',first.status??first.images??'–')}
  const scope=node(out,'div',null,'scope-note');
  const scopeText=!good.length?'No pages could be scored. Check access and response details before drawing conclusions.':
-  crawl?'This crawl scored '+good.length+' of '+records.length+' URLs in this report. Online crawls stop at 50 pages or depth three. Pages outside the crawl and changes since earlier runs are untested.':
-  'This score covers one page of '+(first.status?'source':'pasted')+' HTML. It excludes JavaScript rendering, duplicate titles across pages and site-wide link structure.';
- node(scope,'span',scopeText);
- node(scope,'a','See what desktop adds ↓').href='#desktop-next';
+  crawl?'This report scored '+good.length+' of '+records.length+' URLs. Online crawls cover up to 25 pages and three link levels. Use desktop to explore deeper links, find potential orphan pages and compare previous crawls.':
+  'This score covers one page of '+(first.status?'source':'pasted')+' HTML. Use desktop to check for duplicate titles across pages, inspect JavaScript content and map internal links.';
+ const copy=node(scope,'div');
+ node(copy,'h2','What you’re missing online');
+ node(copy,'p',scopeText);
+ node(copy,'a','See what desktop adds ↓','scope-link').href='#desktop-next';
+ const offer=node(scope,'div',null,'download-offer');
+ node(offer,'a','Download the free desktop app','button').href='/download/';
+ node(offer,'small','No daily scan limit · Windows, Linux & macOS');
  const controls=node(out,'div',null,'report-controls');
  const tabs=node(controls,'div',null,'tabs');
  const actions=node(controls,'div',null,'row');
@@ -346,7 +366,7 @@ el('scan').onsubmit=async e=>{
     if(!response.ok)throw Error('Saved report unavailable. No scan used.');
     const report=await response.json();
     if(report.host!==parsed.hostname||!report.pages?.length)throw Error('Saved report unavailable. No scan used.');
-    const pages=mode==='crawl'?report.pages:report.pages.filter(m=>new URL(m.url).pathname===parsed.pathname).slice(0,1);
+    const pages=mode==='crawl'?report.pages.slice(0,25):report.pages.filter(m=>new URL(m.url).pathname===parsed.pathname).slice(0,1);
     if(!pages.length)throw Error('This path is outside the saved report. Try the homepage. No scan used.');
     savedAt=report.savedAt;
     records.push(...pages.map(audit));
@@ -362,13 +382,14 @@ el('scan').onsubmit=async e=>{
     const data=await post('seo',input);
     records.push(audit(data.page));
     el('status').textContent=data.remaining+' of 5 shared scans left · Resets at 00:00 UTC';
-    notice.textContent='Processing page '+data.count+' of up to 50 · '+data.page.url;
+    el('quota-download').hidden=data.remaining!==0;
+    notice.textContent=mode==='crawl'?'Processing page '+data.count+' of up to 25 · '+data.page.url:'Analyzing one page…';
     if(!data.cursor)break;
     input={cursor:data.cursor};
     await new Promise(r=>setTimeout(r,2200));
    }while(true);
   }
- }catch(err){warning=err.message;notice.textContent=warning}
+ }catch(err){warning=err.message;notice.textContent=warning;if(/daily scan/i.test(warning))el('quota-download').hidden=false}
  finally{
   buttons.forEach(b=>b.disabled=false);
   if(records.length)render(records,mode,warning,savedAt);
